@@ -1,0 +1,63 @@
+body {
+  background-color: #0b1026;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+h1 {
+  color: #7dd3fc;
+  text-align: center;
+}
+
+h2 {
+    color: gold;
+    text-align: center;
+}
+
+footer {
+  color : #73f768;
+  text-align: right;
+}
+
+.salle {
+  background-color: #1e2a4a;
+  padding: 20px;
+  margin: 20px auto;
+  max-width: 700px;
+  border-radius: 12px;
+}
+
+.texte {
+  text-align: center;
+} 
+
+nav {
+  text-align: center;
+}
+
+nav a {
+  color: #ff7417;
+  margin: 0 10px;
+}
+
+.vitrine {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.carte {
+  background-color: #2d3b63;
+  padding: 16px;
+  border-radius: 10px;
+}
+
+.icone {
+  font-size: 40px;
+  margin: 0;
+}
+
+.annee {
+  color: #fbbf24;
+  font-weight: bold;
+}
