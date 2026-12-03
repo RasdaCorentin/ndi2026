@@ -5,163 +5,227 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Musée 2046 — Nuit de l'Info 2026</title>
 <meta name="description" content="Le Musée 2046 : un jeu pour sauver les souvenirs des réussites de l'Humanité, de 2006 à 2046.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0b1026; --panel:#141c3d; --panel2:#1e2a4a; --gold:#facc15; --sky:#7dd3fc; --txt:#e2e8f0; --mut:#94a3b8; }
+  :root { --bg:#0d0b11; --panel:#14121e; --gold:#e8c170; --gold2:#a67c2e; --txt:#ece4d4; --mut:#a59fb8; --neon:#67e8f9; }
   * { box-sizing:border-box; }
-  html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--txt); font-family:system-ui,"Segoe UI",sans-serif; }
-  canvas#game { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:pointer; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--txt); font-family:VT323, ui-monospace, monospace; font-size:20px; }
+  #game-wrap { position:fixed; inset:0; background:#000; }
+  #game-wrap canvas { image-rendering:pixelated; image-rendering:crisp-edges; }
   .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-  .hud { position:fixed; z-index:5; pointer-events:none; background:rgba(11,16,38,.85); border:1px solid #2d3b63; border-radius:12px; }
-  #progress { top:14px; left:14px; padding:10px 14px; min-width:230px; }
-  #progress b { color:var(--gold); }
-  #lost { font-size:.8rem; color:var(--mut); margin-top:4px; }
+  .panel { background:rgba(12,10,20,.88); border:2px solid var(--gold2); box-shadow:0 0 0 2px #000, inset 0 0 0 1px #3a2f1a; }
+  .hud { position:fixed; z-index:5; pointer-events:none; }
+  #progress { top:12px; left:12px; padding:6px 12px; min-width:230px; line-height:1.1; }
+  #progress b { color:var(--gold); font-weight:400; }
+  #lost { font-size:.85rem; color:var(--mut); }
   #lost.warn { color:#f87171; }
-  .bar { height:8px; background:#26335c; border-radius:6px; margin-top:6px; overflow:hidden; }
-  .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#38bdf8,#facc15); transition:width .4s; }
-  #roomname { top:14px; left:50%; transform:translateX(-50%); text-align:center; padding:8px 18px; }
-  #roomname h1 { margin:0; font-size:1.05rem; color:var(--sky); }
-  #roomname span { font-size:.8rem; color:var(--mut); }
-  #minimap { bottom:14px; right:14px; width:190px; height:181px; }
-  #hint { bottom:14px; left:14px; padding:8px 12px; font-size:.8rem; color:var(--mut); max-width:min(380px,60vw); line-height:1.6; }
-  kbd { background:#26335c; border:1px solid #3b4a8a; border-bottom-width:2px; border-radius:5px; padding:0 6px; font-size:.78rem; color:var(--txt); }
-  #prompt { position:fixed; z-index:6; left:50%; bottom:90px; transform:translateX(-50%); background:var(--gold); color:#111; font-weight:700; padding:9px 20px; border:0; border-radius:999px; display:none; box-shadow:0 0 24px rgba(250,204,21,.5); }
-  #toast { position:fixed; z-index:7; left:50%; bottom:140px; transform:translate(-50%,10px); max-width:min(560px,90vw); text-align:center; background:rgba(11,16,38,.94); border:1px solid var(--gold); border-radius:12px; padding:10px 16px; opacity:0; transition:opacity .3s, transform .3s; pointer-events:none; }
+  .bar { height:8px; background:#2a2438; margin-top:4px; border:1px solid #000; }
+  .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#a67c2e,#f5d48a); transition:width .4s; }
+  #roomname { top:12px; left:50%; transform:translateX(-50%); text-align:center; padding:4px 16px; line-height:1.05; transition:border-color .4s; }
+  #roomname h1 { margin:0; font-size:1.25rem; font-weight:400; color:var(--gold); letter-spacing:.04em; }
+  #roomname span { font-size:.85rem; color:var(--mut); }
+  #minimap { top:56px; right:12px; width:152px; height:132px; image-rendering:pixelated; }
+  #hint { bottom:12px; left:12px; padding:4px 10px; font-size:.85rem; color:var(--mut); line-height:1.3; }
+  kbd { font-family:inherit; background:#2a2438; border:1px solid #4a3f62; border-bottom-width:2px; padding:0 5px; color:var(--txt); }
+  #prompt { position:fixed; z-index:6; left:50%; bottom:22px; transform:translateX(-50%); display:none; font:inherit; font-size:1.05rem; color:#1a1208; background:var(--gold); border:2px solid #000; box-shadow:0 0 0 2px var(--gold2), 0 0 18px rgba(232,193,112,.5); padding:4px 16px; cursor:pointer; }
+  #label { position:fixed; z-index:6; left:0; top:0; display:none; pointer-events:none; padding:2px 10px; font-size:1rem; white-space:nowrap; }
+  #label.bubble { background:#f5ecd6; color:#1a1208; border-color:#000; white-space:normal; width:max-content; max-width:280px; text-align:center; line-height:1.05; }
+  #toast { position:fixed; z-index:7; left:50%; bottom:70px; transform:translate(-50%,-6px); max-width:min(640px,92vw); text-align:center; padding:6px 14px; opacity:0; transition:opacity .3s, transform .3s; pointer-events:none; }
   #toast.show { opacity:1; transform:translate(-50%,0); }
-  .tools { position:fixed; top:14px; right:14px; z-index:7; display:flex; gap:8px; }
-  body.in-cinema .hud, body.in-cinema .tools, body.in-cinema #prompt, body.in-cinema #toast { display:none; }
+  .tools { position:fixed; top:12px; right:12px; z-index:7; display:flex; gap:6px; }
   button { font:inherit; cursor:pointer; }
-  .btn { background:var(--panel2); color:var(--txt); border:1px solid #3b4a8a; border-radius:10px; padding:8px 12px; }
-  .btn:hover { background:#2d3b63; }
-  .btn.primary { background:var(--gold); color:#111; border-color:var(--gold); font-weight:700; padding:12px 22px; }
-  .btn.primary:hover { background:#fde047; }
-  :focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+  .btn { background:#1c1828; color:var(--txt); border:2px solid #4a3f62; box-shadow:0 0 0 1px #000; padding:3px 10px; font-size:1rem; }
+  .btn:hover { border-color:var(--gold2); }
+  .btn[aria-pressed="true"] { border-color:var(--gold); color:var(--gold); }
+  .btn.primary { background:var(--gold); color:#1a1208; border-color:#000; box-shadow:0 0 0 2px var(--gold2); }
+  .btn.primary:hover { background:#f5d48a; }
+  :focus-visible { outline:3px solid var(--neon); outline-offset:2px; }
+  body.in-cinema .hud, body.in-cinema .tools, body.in-cinema #prompt, body.in-cinema #label, body.in-cinema #toast, body.in-cinema #touch { display:none !important; }
 
-  /* Cinéma */
+  /* Commandes tactiles */
+  #touch { position:fixed; inset:auto 0 60px 0; z-index:6; display:none; justify-content:space-between; align-items:flex-end; padding:0 14px; pointer-events:none; }
+  #touch .pad { display:grid; grid-template-columns:repeat(3,56px); grid-template-rows:repeat(3,56px); }
+  #touch button { pointer-events:auto; font-size:1.5rem; background:rgba(20,18,30,.7); color:var(--txt); border:2px solid var(--gold2); border-radius:12px; touch-action:none; user-select:none; }
+  #touch .act { width:72px; height:72px; border-radius:50%; font-size:1.2rem; }
+  @media (pointer:coarse) { #touch { display:flex; } #hint { display:none; } }
+
+  /* Cinéma et réveil */
   #cinema3d { position:fixed; inset:0; width:100%; height:100%; display:none; z-index:15; cursor:pointer; }
   #cinema2d { position:fixed; inset:0; z-index:15; display:none; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 100%, #3a0f18, #07040a 70%); cursor:pointer; }
   #cinema2d canvas { width:min(92vw,150vh); height:auto; aspect-ratio:16/9; border:6px solid #000; box-shadow:0 0 90px rgba(255,240,200,.25); }
   #flash { position:fixed; inset:0; z-index:30; background:#fff; opacity:0; pointer-events:none; transition:opacity .15s; }
-  #black { position:fixed; inset:0; z-index:29; background:#000; opacity:0; pointer-events:none; transition:opacity .6s; display:flex; align-items:center; justify-content:center; color:#475569; font-size:2.2rem; letter-spacing:.6em; }
+  #black { position:fixed; inset:0; z-index:29; background:#000; opacity:0; pointer-events:none; transition:opacity .6s; display:flex; align-items:center; justify-content:center; color:#5b5470; font-size:2.6rem; letter-spacing:.6em; }
   #black.show { opacity:1; }
   #black span { animation:pulse 1.2s ease-in-out infinite; }
+  .lid { position:fixed; left:0; right:0; height:0; background:#000; z-index:14; pointer-events:none; }
+  #lid-top { top:0; } #lid-bottom { bottom:0; }
   @keyframes pulse { 50% { opacity:.2; } }
 
   /* Fenêtres */
-  .overlay { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; background:rgba(5,8,22,.8); backdrop-filter:blur(4px); padding:16px; }
+  .overlay { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; background:rgba(5,4,10,.8); padding:14px; }
   .overlay.open { display:flex; }
-  .card { background:var(--panel); border:2px solid #3b4a8a; border-radius:18px; padding:26px 28px; max-width:640px; width:100%; max-height:92vh; overflow:auto; box-shadow:0 0 60px rgba(56,189,248,.2); }
-  .card h2 { margin:0 0 10px; font-size:1.6rem; color:var(--sky); }
-  .card p { line-height:1.55; color:#cbd5e1; }
-  .term { font-family:Consolas,"Courier New",monospace; background:#020617; border:1px solid #334155; border-radius:10px; padding:14px; color:#4ade80; min-height:52px; text-align:left; }
-  .term .ps { color:#94a3b8; }
+  .card { max-width:660px; width:100%; max-height:92vh; overflow:auto; padding:20px 24px; position:relative; }
+  .card h2 { margin:0 0 8px; font-weight:400; font-size:2rem; color:var(--gold); }
+  .card p { line-height:1.25; color:#d8d0c0; margin:0 0 10px; }
+  .term { background:#05040a; border:2px solid #2a2438; padding:10px 12px; color:#7ee787; min-height:44px; }
+  .term .ps { color:var(--mut); }
   .caret { animation:pulse 1s steps(1) infinite; }
   #intro-story { opacity:0; transform:translateY(8px); transition:opacity .6s, transform .6s; visibility:hidden; }
   #intro-story.show { opacity:1; transform:none; visibility:visible; }
-  #intro h1 { font-size:2.4rem; margin:18px 0 6px; color:var(--gold); text-align:center; }
-  .modes { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0 10px; }
-  .modes .btn { text-align:left; padding:14px; }
-  .modes .btn small { display:block; font-weight:400; color:#334155; margin-top:4px; line-height:1.35; }
-  .modes .btn:not(.primary) small { color:var(--mut); }
-  .keys { display:flex; flex-wrap:wrap; gap:8px 16px; justify-content:center; color:var(--mut); font-size:.85rem; }
+  #intro h1 { font-weight:400; font-size:3.4rem; margin:12px 0 4px; color:var(--gold); text-align:center; text-shadow:0 0 12px rgba(232,193,112,.5), 3px 3px 0 #3a2410; letter-spacing:.06em; }
+  .label-small { color:var(--mut); font-size:.9rem; margin:10px 0 4px; }
+  .modes { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:4px 0 8px; }
+  .modes .btn { text-align:left; padding:8px 12px; }
+  .modes .btn small { display:block; font-size:.85rem; opacity:.8; line-height:1.15; margin-top:2px; }
+  .keys { display:flex; flex-wrap:wrap; gap:4px 14px; justify-content:center; color:var(--mut); font-size:.9rem; margin-top:10px; }
   .glitch { animation:glitch .9s steps(2) both; }
   @keyframes glitch {
     0% { transform:none; filter:none; } 20% { transform:translate(-6px,2px) skewX(8deg); filter:hue-rotate(90deg) saturate(3); }
     40% { transform:translate(5px,-3px); filter:invert(1); } 60% { transform:translate(-3px,1px) skewX(-10deg); filter:hue-rotate(200deg); }
     80% { transform:scale(1.03); filter:brightness(3); } 100% { transform:none; filter:none; }
   }
-  #textmode .card { max-width:860px; }
-  #textmode h3 { color:var(--gold); margin:22px 0 2px; }
+  #textmode .card { max-width:880px; font-family:system-ui, sans-serif; font-size:16px; }
+  #textmode h2 { font-family:VT323, monospace; }
+  #textmode h3 { color:var(--gold); margin:18px 0 2px; }
   #textmode .sub { margin:0 0 6px; color:var(--mut); font-size:.9rem; }
   #textmode li { margin-bottom:8px; line-height:1.45; }
-  #textmode li b { color:var(--sky); }
-  .credit { font-size:.75rem; color:var(--mut); margin-top:14px; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:16px; }
-  @media (max-width:680px) {
-    #progress { min-width:0; padding:6px 10px; font-size:.8rem; top:8px; left:8px; }
-    #roomname { top:auto; bottom:8px; left:8px; transform:none; padding:5px 10px; text-align:left; }
-    #minimap { width:120px; height:115px; bottom:8px; right:8px; }
-    #hint { display:none; }
-    .tools { top:8px; right:8px; } .tools .btn { padding:6px 8px; font-size:.8rem; }
-    .modes { grid-template-columns:1fr; }
-    #prompt { bottom:80px; }
+  #textmode li b { color:#f5deb3; }
+  a { color:var(--neon); }
+  .credit { font-size:.8rem; color:var(--mut); margin-top:10px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:12px; }
+
+  /* Fiche d'un souvenir */
+  #fiche .card { max-width:1040px; padding:22px 24px 18px; font-family:system-ui, sans-serif; font-size:16px; }
+  .fi-grid { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:22px; align-items:start; }
+  .fi-photo { margin:0; background:#05040a; border:3px solid #000; box-shadow:0 0 0 3px #b88a30, 0 0 0 5px #3b2405, 0 10px 40px rgba(0,0,0,.6); }
+  .fi-photo img { display:block; width:100%; max-height:62vh; object-fit:contain; background:#0b0a10; }
+  .fi-photo figcaption { font-size:12px; color:var(--mut); padding:6px 8px; line-height:1.3; }
+  #fi-room { font-family:VT323, monospace; font-size:1.15rem; letter-spacing:.04em; margin-bottom:8px; }
+  #fi-year { font-family:VT323, monospace; font-size:3.2rem; color:var(--gold); line-height:.9; }
+  #fiche h2 { font-family:system-ui, sans-serif; font-weight:800; font-size:1.7rem; color:#fff; margin:2px 0 10px; line-height:1.15; }
+  #fi-text { font-size:1.05rem; color:#f5deb3; line-height:1.45; }
+  #fiche h3 { font-family:VT323, monospace; font-weight:400; font-size:1.4rem; color:var(--gold); margin:16px 0 4px; }
+  #fi-extract { color:#d8d0c0; line-height:1.5; }
+  #fi-future { font-size:.85rem; color:var(--mut); border-left:3px solid var(--neon); padding-left:8px; }
+  #fi-replay { position:absolute; top:12px; right:12px; z-index:2; font-family:VT323, monospace; font-size:1.1rem; }
+  .fi-head { padding-right:220px; }
+  @media (max-width:760px) { .fi-grid { grid-template-columns:1fr; } .fi-head { padding-right:0; padding-top:34px; } }
+  @media (max-width:700px) {
+    html,body { font-size:17px; }
+    #progress { min-width:0; top:6px; left:6px; padding:4px 8px; }
+    #roomname { top:auto; bottom:6px; } #roomname span { display:none; }
+    #hint { display:none; } .modes { grid-template-columns:1fr; }
+    .tools { top:6px; right:6px; } #toast { bottom:120px; } #minimap { top:48px; right:6px; width:114px; height:99px; }
   }
   @media (prefers-reduced-motion:reduce) { .glitch, #black span, .caret { animation:none; } }
 </style>
 </head>
 <body>
-<canvas id="game" tabindex="-1" aria-label="Le musée vu de dessus. Pour tout le contenu sans jeu, utilisez le bouton Version texte."></canvas>
+<div id="game-wrap" aria-label="Le musée vu de dessus. Pour tout le contenu sans jeu, utilisez le bouton Version texte."></div>
 
-<div id="progress" class="hud">Souvenirs restaurés : <b id="count">0 / 0</b><div class="bar"><i id="barfill"></i></div><div id="lost"></div></div>
-<div id="roomname" class="hud"><h1 id="rn-title">Hall du temps</h1><span id="rn-sub">2006 → 2046</span></div>
-<canvas id="minimap" class="hud" width="420" height="401" aria-hidden="true"></canvas>
-<div id="hint" class="hud"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / flèches : bouger · <kbd>Maj</kbd> : sprint<br><kbd>E</kbd> ou pousser contre un tableau : entrer dans le souvenir · clic : aller</div>
-<button id="prompt" type="button">E · Entrer dans le tableau</button>
-<div id="toast" aria-hidden="true"></div>
+<div id="progress" class="hud panel">Souvenirs restaurés : <b id="count">0 / 0</b><div class="bar"><i id="barfill"></i></div><div id="lost"></div></div>
+<div id="roomname" class="hud panel"><h1 id="rn-title">Entrée du musée</h1><span id="rn-sub"></span></div>
+<canvas id="minimap" class="hud panel" width="152" height="132" aria-hidden="true"></canvas>
+<div id="hint" class="hud panel"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches : marcher · <kbd>Maj</kbd> courir<br><kbd>E</kbd> devant un tableau : y entrer · clic sur un tableau restauré : sa fiche</div>
+<button id="prompt" type="button"></button>
+<div id="label" class="panel" aria-hidden="true"></div>
+<div id="toast" class="panel" aria-hidden="true"></div>
 <div id="live" class="sr-only" aria-live="polite"></div>
 
 <div class="tools">
-  <button class="btn" id="btn-sound" type="button" aria-pressed="true" title="Son (touche M)">🔊 Son</button>
-  <button class="btn" id="btn-text" type="button" title="Tout le contenu du musée, sans jeu">♿ Version texte</button>
+  <button class="btn" id="btn-sound" type="button" aria-pressed="true" title="Son et voix off (touche M)">Son : oui</button>
+  <button class="btn" id="btn-text" type="button" title="Tout le contenu du musée, sans jeu">Version texte</button>
   <button class="btn" id="btn-reset" type="button" title="Recommencer la visite" aria-label="Recommencer la visite">⟲</button>
+</div>
+
+<div id="touch" aria-hidden="true">
+  <div class="pad"><span></span><button data-touch="up">▲</button><span></span><button data-touch="left">◀</button><span></span><button data-touch="right">▶</button><span></span><button data-touch="down">▼</button><span></span></div>
+  <button class="act" data-touch="act">E</button>
 </div>
 
 <canvas id="cinema3d" aria-hidden="true"></canvas>
 <div id="cinema2d" aria-hidden="true"></div>
+<div id="lid-top" class="lid"></div><div id="lid-bottom" class="lid"></div>
 <div id="black" aria-hidden="true"><span>· · ·</span></div>
 <div id="flash" aria-hidden="true"></div>
 
 <div id="intro" class="overlay open" role="dialog" aria-modal="true" aria-labelledby="intro-title">
-  <div class="card" id="intro-card">
+  <div class="card panel" id="intro-card">
     <div class="term" aria-hidden="true"><span class="ps">IA obscure &gt;</span> <span id="intro-prompt"></span><span class="caret">▌</span></div>
     <div id="intro-story">
-      <h1 id="intro-title">Musée 2046</h1>
-      <p>Jeudi 3 décembre 2026, 16 h 38. Vous tapez n'importe quoi dans le prompt d'une obscure IA… et vous voilà en <strong>2046</strong>, dans le musée des réussites de l'Humanité.</p>
-      <p>Mais vos souvenirs du futur s'effacent déjà : <strong>les tableaux du musée se dégradent</strong>. Entrez dans chaque tableau pour revivre le souvenir dans la salle de projection et le restaurer avant qu'il ne disparaisse.</p>
+      <h1 id="intro-title">MUSÉE 2046</h1>
+      <p>Jeudi 3 décembre 2026, 16 h 38. Vous tapez n'importe quoi dans le prompt d'une obscure IA… et vous voilà en <b style="color:var(--gold);font-weight:400">2046</b>, dans le musée des réussites de l'Humanité.</p>
+      <p>Mais vos souvenirs du futur s'effacent déjà : les tableaux pâlissent. Entrez dans chacun pour revivre le souvenir et le restaurer avant qu'il ne disparaisse. La visite fait le tour du grand hall, de la salle 1 à la rotonde d'honneur.</p>
+      <div class="label-small">Mode de jeu</div>
       <div class="modes">
         <button class="btn primary" id="btn-presse" type="button">⏳ Le temps presse<small>Les souvenirs non restaurés finissent par disparaître.</small></button>
         <button class="btn" id="btn-calme" type="button">🌿 Visite tranquille<small>Les tableaux s'abîment mais ne disparaissent jamais.</small></button>
       </div>
-      <div class="row" style="margin-top:0"><button class="btn" id="btn-resume" type="button">▶ Reprendre ma visite</button></div>
-      <div class="keys" style="margin-top:14px"><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches</span><span><kbd>Maj</kbd> sprint</span><span><kbd>E</kbd> entrer</span><span><kbd>Espace</kbd> passer</span><span><kbd>M</kbd> son</span></div>
-      <p class="credit">Nuit de l'Info 2026, 20e édition. Salle Informatique d'après le projet « Mémoire 2046 » (HarenaFiantso). Tout le contenu existe aussi en <strong>version texte</strong> (bouton ♿).</p>
+      <div class="row" style="margin-top:4px"><button class="btn" id="btn-resume" type="button">▶ Reprendre ma visite</button></div>
+      <div class="keys"><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> marcher</span><span><kbd>E</kbd> entrer dans un tableau</span><span>clic : fiche d'un tableau restauré</span><span><kbd>Espace</kbd> passer le film</span><span><kbd>M</kbd> son</span></div>
+      <p class="credit">Nuit de l'Info 2026, 20e édition. Graphismes : DungeonTileset II de 0x72 et Zelda-like tilesets d'ArMM1998 (CC0). Photos : Wikimedia Commons (auteurs et licences sur chaque fiche). Résumés : Wikipédia (CC BY-SA). Tout le contenu existe en version texte.</p>
+    </div>
+  </div>
+</div>
+
+<div id="fiche" class="overlay" role="dialog" aria-modal="true" aria-labelledby="fi-title">
+  <div class="card panel">
+    <button class="btn primary" id="fi-replay" type="button">▶ Revoir la cinématique</button>
+    <div class="fi-head"><div id="fi-room"></div></div>
+    <div class="fi-grid">
+      <figure class="fi-photo"><img id="fi-img" alt=""><figcaption id="fi-credit"></figcaption></figure>
+      <div>
+        <div id="fi-year"></div>
+        <h2 id="fi-title"></h2>
+        <p id="fi-text"></p>
+        <h3 id="fi-hist-title">L'histoire</h3>
+        <p id="fi-extract"></p>
+        <p id="fi-future">Ce souvenir vient de 2046 : il n'est pas encore arrivé. La photo et le résumé parlent de ce qui existe déjà aujourd'hui.</p>
+        <p id="fi-more" class="credit"></p>
+        <div class="row" style="justify-content:flex-start"><button class="btn" id="fi-close" type="button">Fermer</button></div>
+      </div>
     </div>
   </div>
 </div>
 
 <div id="textmode" class="overlay" role="dialog" aria-modal="true" aria-labelledby="tm-title">
-  <div class="card">
+  <div class="card panel">
     <h2 id="tm-title">Musée 2046 : version texte</h2>
     <p>Tout le contenu du musée, sans le jeu. Les réussites jusqu'en 2026 sont réelles ; celles d'après sont nos souvenirs du futur.</p>
     <div id="tm-body"></div>
-    <p class="credit">Nuit de l'Info 2026, 20e édition. Salle Informatique d'après le projet « Mémoire 2046 » (HarenaFiantso).</p>
+    <p class="credit">Nuit de l'Info 2026, 20e édition. Graphismes : 0x72 et ArMM1998 (CC0). Photos : Wikimedia Commons. Résumés : Wikipédia (CC BY-SA). Salle Informatique d'après le projet « Mémoire 2046 » (HarenaFiantso).</p>
     <div class="row"><button class="btn primary" id="tm-close" type="button">Fermer</button></div>
   </div>
 </div>
 
 <div id="finale" class="overlay" role="dialog" aria-modal="true" aria-labelledby="f-title">
-  <div class="card" style="text-align:center;border-color:var(--gold)">
-    <div style="font-size:3rem">🌅</div>
+  <div class="card panel" style="text-align:center">
     <h2 id="f-title">Retour en 2026</h2>
     <p>Vous rouvrez les yeux. Il est 16 h 39, le jeudi 3 décembre 2026 : la Nuit de l'Info commence.</p>
-    <p id="f-score" style="color:var(--gold);font-weight:700"></p>
+    <p id="f-score" style="color:var(--gold)"></p>
     <p>Ces réussites ne sont pas encore toutes arrivées. À vous, Nuitudiants, de les construire.</p>
     <div class="row"><button class="btn primary" id="f-close" type="button">Continuer à explorer</button><button class="btn" id="f-reset" type="button">Recommencer</button></div>
   </div>
 </div>
 
-<noscript><div style="position:fixed;inset:0;z-index:99;background:#0b1026;padding:24px">Ce musée interactif nécessite JavaScript.</div></noscript>
+<noscript><div style="position:fixed;inset:0;z-index:99;background:#0d0b11;padding:24px">Ce musée interactif nécessite JavaScript.</div></noscript>
 
-<!-- Three.js (pour la salle de cinéma 3D) ; si le chargement échoue, la projection passe en 2D -->
+<!-- Three.js pour la salle de cinéma 3D (sinon projection 2D) -->
 <script type="module">
   import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
   window.THREE = THREE;
 </script>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
 <script src="data1.js"></script>
 <script src="data2.js"></script>
 <script src="data3.js"></script>
-<script src="world.js"></script>
-<script src="render.js"></script>
+<script src="photos.js"></script>
+<script src="assets.js"></script>
+<script src="common.js"></script>
+<script src="map.js"></script>
 <script src="cinema3d.js"></script>
-<script src="main.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
 </body>
 </html>

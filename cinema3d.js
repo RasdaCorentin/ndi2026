@@ -36,42 +36,103 @@ function drawLeader(g, t) {
   g.fillText(Math.max(1, n), 512, 300); g.textBaseline = "alphabetic";
 }
 
+// Film « documentaire » : la vraie photo en Ken Burns, qui reprend ses couleurs à mesure que le souvenir revient.
+// Les calques (fond flou, photo couleur, photo sépia) sont préparés une seule fois par souvenir.
+const DOC = { p: null, bg: null, col: null, sep: null, cover: false };
+function prepareDoc(p) {
+  if (DOC.p === p) return;
+  DOC.p = p;
+  const im = PhotoImg[p.id];
+  const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  DOC.bg = mk(MEM_W, MEM_H);
+  const bg = DOC.bg.getContext("2d");
+  bg.fillStyle = "#120d08"; bg.fillRect(0, 0, MEM_W, MEM_H);
+  if (!im) { DOC.col = DOC.sep = null; return; }
+  const ar = im.width / im.height;
+  DOC.cover = ar > 1.25;
+  const k = Math.max(MEM_W / im.width, MEM_H / im.height);
+  bg.filter = "blur(22px) brightness(.45) saturate(.7)";
+  bg.drawImage(im, (MEM_W - im.width * k) / 2 - 30, (MEM_H - im.height * k) / 2 - 30, im.width * k + 60, im.height * k + 60);
+  bg.filter = "none";
+  // Photo nette, cadrée plein écran (paysage) ou entière sur fond flou (portrait, logo)
+  const fk = DOC.cover ? k : Math.min((MEM_W - 120) / im.width, (MEM_H - 150) / im.height);
+  const fw = Math.round(im.width * fk), fh = Math.round(im.height * fk);
+  DOC.col = mk(fw, fh); DOC.col.getContext("2d").drawImage(im, 0, 0, fw, fh);
+  DOC.sep = mk(fw, fh);
+  const sg = DOC.sep.getContext("2d"); sg.filter = "grayscale(1) sepia(.75) contrast(1.1) brightness(.92)"; sg.drawImage(im, 0, 0, fw, fh); sg.filter = "none";
+}
+const BAR = 46;   // bandes noires « cinémascope »
 function drawMemory(g, p, mt, full) {
-  const bg = g.createLinearGradient(0, 0, MEM_W, MEM_H);
-  bg.addColorStop(0, "#1c140c"); bg.addColorStop(1, "#3a2a18");
-  g.fillStyle = bg; g.fillRect(0, 0, MEM_W, MEM_H);
-  g.globalAlpha = 0.22; g.fillStyle = p.room.color; g.fillRect(0, 0, MEM_W, MEM_H); g.globalAlpha = 1;
-  const halo = g.createRadialGradient(260, 290, 10, 260, 290, 260);
-  halo.addColorStop(0, "rgba(255,240,200,.35)"); halo.addColorStop(1, "rgba(255,240,200,0)");
-  g.fillStyle = halo; g.fillRect(0, 0, MEM_W, MEM_H);
-  // Emoji en « Ken Burns »
-  g.save(); g.translate(260, 290 + (REDUCED ? 0 : Math.sin(mt * 1.2) * 8));
-  const z = REDUCED ? 1 : 0.9 + Math.min(mt, 12) * 0.025; g.scale(z, z);
-  g.globalAlpha = Math.min(1, mt / 0.6);
-  g.drawImage(emojiCard(p), -150, -150);
-  g.restore();
-  // Année, titre, texte tapé
-  g.textAlign = "left"; g.globalAlpha = Math.min(1, mt / 0.5);
-  g.fillStyle = "#facc15"; g.font = "800 82px system-ui"; g.fillText(p.year, 500, 140);
-  g.fillStyle = "#fff"; g.font = "700 36px system-ui";
-  const y = wrapText(g, p.title, 500, 196, 480, 42);
-  g.globalAlpha = 1;
+  prepareDoc(p);
+  g.drawImage(DOC.bg, 0, 0);
+  if (DOC.col) {
+    const z = REDUCED ? 1.04 : 1.02 + Math.min(mt, 18) * 0.009, dir = p.id % 2 ? 1 : -1;
+    const w = DOC.col.width * z, h = DOC.col.height * z;
+    const x = (MEM_W - w) / 2 + (REDUCED ? 0 : dir * (Math.min(mt, 18) * 3 - 27)), y = (MEM_H - h) / 2 + (DOC.cover ? 0 : 8);
+    g.globalAlpha = Math.min(1, mt / 1.2);
+    if (!DOC.cover) { g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(x + 8, y + 10, w, h); }
+    g.drawImage(DOC.sep, x, y, w, h);
+    g.globalAlpha = Math.min(1, mt / 1.2) * Math.max(0, Math.min(1, (mt - 1) / 2.6));   // la couleur revient
+    g.drawImage(DOC.col, x, y, w, h);
+    g.globalAlpha = 1;
+  }
+  // Bandes noires, carton de titre
+  g.fillStyle = "#000"; g.fillRect(0, 0, MEM_W, BAR); g.fillRect(0, MEM_H - BAR, MEM_W, BAR);
+  g.textAlign = "left";
+  g.fillStyle = "#a89a80"; g.font = "600 15px system-ui";
+  g.fillText(`ARCHIVES DU MUSÉE 2046  ·  ${p.room.name.toUpperCase()}`, 28, 29);
+  const a = Math.max(0, Math.min(1, (mt - 0.7) / 0.6)), sx = (1 - a) * -30;
+  if (a > 0) {
+    g.globalAlpha = a;
+    const tw = Math.min(560, Math.max(260, g.measureText(p.title).width + 60));
+    const grd = g.createLinearGradient(0, 0, 640, 0); grd.addColorStop(0, "rgba(0,0,0,.72)"); grd.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grd; g.fillRect(0, BAR + 18, 640, 104);
+    g.fillStyle = "#facc15"; g.fillRect(28 + sx, BAR + 30, 4, 80);
+    g.font = "800 50px system-ui"; g.fillText(p.year, 44 + sx, BAR + 72);
+    g.fillStyle = "#fff"; g.font = "700 26px system-ui"; wrapText(g, p.title, 44 + sx, BAR + 104, 560, 30);
+    g.globalAlpha = 1;
+    void tw;
+  }
+  // Sous-titres (texte du tableau, tapé au rythme de la voix off)
   const n = Math.max(0, Math.min(p.text.length, Math.floor((mt - 0.8) * CPS)));
-  g.fillStyle = "#efe4cf"; g.font = "24px system-ui";
-  wrapText(g, p.text.slice(0, n) + (n < p.text.length && Math.floor(mt * 3) % 2 ? "▌" : ""), 500, y + 16, 480, 32);
-  g.fillStyle = "#cbb89a"; g.font = "17px system-ui";
-  g.fillText("Souvenir de 2046 · " + p.room.name, 24, MEM_H - 22);
-  g.textAlign = "right";
-  g.fillText(full ? "▶ Espace : revenir au musée" : "Espace : accélérer", MEM_W - 24, MEM_H - 22);
+  if (n > 0) {
+    g.font = "500 23px system-ui"; g.textAlign = "center";
+    const lines = [], words = p.text.slice(0, n).split(" "); let line = "";
+    for (const w of words) { const t = line ? line + " " + w : w; if (g.measureText(t).width > 860 && line) { lines.push(line); line = w; } else line = t; }
+    if (line) lines.push(line);
+    const show = lines.slice(-3), y0 = MEM_H - BAR - 18 - (show.length - 1) * 30;
+    show.forEach((l, i) => {
+      g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,.85)"; g.strokeText(l, MEM_W / 2, y0 + i * 30);
+      g.fillStyle = "#fffbea"; g.fillText(l, MEM_W / 2, y0 + i * 30);
+    });
+  }
+  // Crédits de la photo, aide
+  g.font = "13px system-ui"; g.fillStyle = "#8f8676"; g.textAlign = "left";
+  const ph = p.photo;
+  if (ph) g.fillText(`Photo : ${(ph.author || "Wikimedia Commons").slice(0, 70)} · ${ph.license || ""} · Wikimedia Commons`, 28, MEM_H - 17);
+  g.textAlign = "right"; g.fillStyle = "#cbb89a"; g.font = "15px system-ui";
+  g.fillText(full ? "▶ Espace : revenir au musée" : "Espace : accélérer", MEM_W - 28, MEM_H - 17);
 }
 
-let emojiCacheP = null; const emojiCanvas = document.createElement("canvas"); emojiCanvas.width = emojiCanvas.height = 300;
-function emojiCard(p) {
-  if (emojiCacheP === p) return emojiCanvas;
-  const g = emojiCanvas.getContext("2d"); g.clearRect(0, 0, 300, 300); g.filter = "sepia(.35)";
-  g.font = "190px " + EMOJI_FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(p.emoji, 150, 160);
-  g.filter = "none"; emojiCacheP = p; return emojiCanvas;
-}
+/* ---------- Voix off (synthèse vocale du navigateur, en français) ---------- */
+const Voice = {
+  speaking: false, until: 0,
+  say(text, now) {
+    this.stop();
+    const S = window.speechSynthesis;
+    if (!S || !Sound.on) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "fr-FR"; u.rate = 1.02; u.pitch = 0.95; u.volume = 0.9;
+      const v = S.getVoices().filter(v => v.lang && v.lang.startsWith("fr"));
+      if (v.length) u.voice = v.find(x => /Denise|Henri|Thomas|Paul|Google/i.test(x.name)) || v[0];
+      u.onend = u.onerror = () => { this.speaking = false; };
+      this.speaking = true; this.until = now + text.length / 11 + 2;   // garde-fou si la fin n'est jamais signalée
+      S.speak(u);
+    } catch (e) { this.speaking = false; }
+  },
+  stop() { this.speaking = false; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* rien */ } },
+};
 function filmFx(g) {
   const vg = g.createRadialGradient(512, 288, 200, 512, 288, 640);
   vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.65)");
@@ -87,7 +148,7 @@ const Cinema = {
 
   textEnd() { return CURT + LEAD + 0.8 + this.p.text.length / CPS; },
   start(p, done) {
-    this.p = p; this.done = done; this.t = 0; this.outroAt = 0; this.active = true;
+    this.p = p; this.done = done; this.t = 0; this.outroAt = 0; this.active = true; this.spoke = false; Voice.stop();
     this.use3D = !!window.THREE && this.build();
     document.getElementById("live").textContent = `Souvenir : ${p.year}, ${p.title}. ${p.text}`;
     if (this.use3D) {
@@ -106,10 +167,10 @@ const Cinema = {
     const film = CURT + LEAD;
     if (this.t < film) this.t = film;
     else if (this.t < this.textEnd()) this.t = this.textEnd();
-    else this.outroAt = this.t;
+    else { this.outroAt = this.t; Voice.stop(); }
   },
   finish() {
-    this.active = false; this.stopAudio();
+    this.active = false; this.stopAudio(); Voice.stop();
     if (this.canvas) this.canvas.style.display = "none";
     document.getElementById("cinema2d").style.display = "none";
     document.getElementById("flash").style.opacity = 0;
@@ -119,7 +180,8 @@ const Cinema = {
     if (!this.active) return;
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.t += dt;
     const p = this.p, t = this.t, endText = this.textEnd();
-    if (!this.outroAt && t > endText + HOLD) this.outroAt = t;
+    if (!this.outroAt && t > endText + HOLD && (!Voice.speaking || t > Voice.until)) this.outroAt = t;
+    if (!this.spoke && t - CURT >= LEAD) { this.spoke = true; Voice.say(`${p.year}. ${p.title}. ${p.text}`, t); }
     // Film sur l'écran
     // Film redessiné à 30 images/s (comme une pellicule) pour économiser le processeur
     const ft = t - CURT;
@@ -197,7 +259,7 @@ const Cinema = {
       S.add(cush, back);
       // Quelques spectateurs silhouettes
       const sil = new T3.MeshLambertMaterial({ color: 0x050307 });
-      [[2, 3], [2, 9], [3, 6], [4, 1], [4, 11], [5, 7], [6, 4]].forEach(([i, j]) => {
+      [[2, 2], [2, 11], [4, 1], [4, 12], [6, 3], [6, 10]].forEach(([i, j]) => {
         const x = (j - 6.5) * 1.05, z = -5.5 + i * 1.9 + x * x * 0.015, base = i * 0.24;
         add(new T3.SphereGeometry(0.22, 12, 10), sil, x, base + 1.75, z + 0.2);
         add(new T3.BoxGeometry(0.7, 0.55, 0.35), sil, x, base + 1.3, z + 0.25);
