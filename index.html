@@ -2,58 +2,146 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Musée 2046</title>
-  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
-<body>
-  <header>
-    <h1>Bienvenue au Musée 2046</h1>
-    <p class="texte" id="chapo">Les plus belles réussites de l'Humanité, de 2006 à 2046.</p>
-    <nav>
-      <a href="#sante">Salle Santé</a>
-      <a href="#espace">Salle Espace</a>
-      <a href="#environnement">Salle environnement</a>
+<body class="bg-[#0b1026] text-white font-sans scroll-smooth">
+
+  <header class="px-6 pt-10 pb-6 text-center">
+    <h1 class="text-4xl font-bold text-sky-300">Bienvenue au Musée 2046</h1>
+    <p id="chapo" class="mt-3 text-slate-300">Les plus belles réussites de l'Humanité, de 2026 à 2046.</p>
+    <nav class="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2">
+      <a href="#sante" class="text-orange-500 hover:text-orange-300 hover:underline">Salle Santé</a>
+      <a href="#espace" class="text-orange-500 hover:text-orange-300 hover:underline">Salle Espace</a>
+      <a href="#energie" class="text-orange-500 hover:text-orange-300 hover:underline">Salle Énergie</a>
+      <a href="#technologie" class="text-orange-500 hover:text-orange-300 hover:underline">Salle Technologie</a>
     </nav>
   </header>
 
-  <main>
-    <section
-    class="salle"
-    id="santé">
-      <h2>Salle 1 : La santé</h2>
-      <ul>
-        <li>2012 : les ciseaux génétiques CRISPR</li>
-        <li>2020 : les vaccins à ARN messager</li>
-      </ul>
-    </section>
-    <section class="salle" id="environnement">
-        <h2>Salle 2 : environnement </h2>
-        <ul>
-            <li>2030 : Une mini central nucléaire portatif</li>
-            <li>2042 : Un generateur de trou noir</li>
-        </ul>
-    </section>
-    <section class="salle" id="espace">
-        <h2>Salle 3 : Espace </h2>
-        <div class="vitrine">
-          <article class="carte">
-            <p class="icone">🧬</p>
-        <h3>CRISPR</h3>
-            <p class="annee">2012</p>
-            <p>Des ciseaux pour corriger l'ADN et soigner des maladies génétiques.</p>
-          </article>
+  <main class="px-4 pb-10">
 
-          <article class="carte">
-            <p class="icone">💉</p>
-            <h3>Vaccins ARN</h3>
-            <p class="annee">2020</p>
-            <p>Des vaccins créés en quelques mois face à une pandémie.</p>
-          </article>
-        </div>
+    <!-- Salle 1 : Santé -->
+    <section id="sante" class="mx-auto my-6 max-w-4xl scroll-mt-6 rounded-xl bg-[#1e2a4a] p-6">
+      <h2 class="mb-4 text-center text-2xl font-semibold text-yellow-400">Salle 1 : La santé</h2>
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">🧬</p>
+          <h3 class="mt-2 font-semibold">CRISPR</h3>
+          <p class="font-bold text-amber-400">2012</p>
+          <p class="mt-1 text-sm text-slate-200">Des ciseaux pour corriger l'ADN et soigner des maladies génétiques.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">💉</p>
+          <h3 class="mt-2 font-semibold">Vaccins ARN</h3>
+          <p class="font-bold text-amber-400">2020</p>
+          <p class="mt-1 text-sm text-slate-200">Des vaccins créés en quelques mois face à une pandémie.</p>
+        </article>
+      </div>
     </section>
+
+    <!-- Salle 2 : Espace -->
+    <section id="espace" class="mx-auto my-6 max-w-4xl scroll-mt-6 rounded-xl bg-[#1e2a4a] p-6">
+      <h2 class="mb-4 text-center text-2xl font-semibold text-yellow-400">Salle 2 : L'espace</h2>
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">🌳</p>
+          <h3 class="mt-2 font-semibold">Le premier arbre martien</h3>
+          <p class="font-bold text-amber-400">2038</p>
+          <p class="mt-1 text-sm text-slate-200">Un arbre planté sur Mars survit deux ans dans l'atmosphère, premier pas vers la terraformation.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">🔴</p>
+          <h3 class="mt-2 font-semibold">Terraformation de Mars</h3>
+          <p class="font-bold text-amber-400">2046</p>
+          <p class="mt-1 text-sm text-slate-200">Une planète rendue peu à peu habitable : l'idée d'une seconde Terre prend forme.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">🌙</p>
+          <h3 class="mt-2 font-semibold">Hubs et bunkers lunaires</h3>
+          <p class="font-bold text-amber-400">2040</p>
+          <p class="mt-1 text-sm text-slate-200">Des bases permanentes sur la Lune, où des ouvriers récoltent les pierres lunaires.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">🌀</p>
+          <h3 class="mt-2 font-semibold">Téléportation par trous de ver</h3>
+          <p class="font-bold text-amber-400">2045</p>
+          <p class="mt-1 text-sm text-slate-200">Des raccourcis à travers l'espace-temps pour se déplacer sans traverser la distance.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">📡</p>
+          <h3 class="mt-2 font-semibold">Communication quantique instantanée</h3>
+          <p class="font-bold text-amber-400">2044</p>
+          <p class="mt-1 text-sm text-slate-200">Un message envoyé à des années-lumière en quelques secondes grâce au quantique.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Salle 3 : Énergie -->
+    <section id="energie" class="mx-auto my-6 max-w-4xl scroll-mt-6 rounded-xl bg-[#1e2a4a] p-6">
+      <h2 class="mb-4 text-center text-2xl font-semibold text-yellow-400">Salle 3 : L'énergie</h2>
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">☀️</p>
+          <h3 class="mt-2 font-semibold">La fusion nucléaire</h3>
+          <p class="font-bold text-amber-400">2040</p>
+          <p class="mt-1 text-sm text-slate-200">Reproduire l'énergie du Soleil sur Terre : une électricité abondante et propre.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">⚛️</p>
+          <h3 class="mt-2 font-semibold">Mini-réacteurs nucléaires</h3>
+          <p class="font-bold text-amber-400">2030</p>
+          <p class="mt-1 text-sm text-slate-200">Une mini centrale nucléaire portative, installable au plus près des besoins.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">🔋</p>
+          <h3 class="mt-2 font-semibold">Batterie sur puce</h3>
+          <p class="font-bold text-amber-400">2035</p>
+          <p class="mt-1 text-sm text-slate-200">Une puce minuscule qui stocke d'immenses quantités d'énergie : le stockage n'est plus un problème.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">💧</p>
+          <h3 class="mt-2 font-semibold">Voitures à l'eau</h3>
+          <p class="font-bold text-amber-400">2041</p>
+          <p class="mt-1 text-sm text-slate-200">Des véhicules qui roulent grâce à l'eau, sans émission polluante.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">🕳️</p>
+          <h3 class="mt-2 font-semibold">Générateur de trou noir</h3>
+          <p class="font-bold text-amber-400">2042</p>
+          <p class="mt-1 text-sm text-slate-200">Fabriquer un trou noir à la demande, pour l'énergie et pour les voyages.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Salle 4 : Technologie et mobilité -->
+    <section id="technologie" class="mx-auto my-6 max-w-4xl scroll-mt-6 rounded-xl bg-[#1e2a4a] p-6">
+      <h2 class="mb-4 text-center text-2xl font-semibold text-yellow-400">Salle 4 : Technologie et mobilité</h2>
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">✨</p>
+          <h3 class="mt-2 font-semibold">Smart Dust</h3>
+          <p class="font-bold text-amber-400">2036</p>
+          <p class="mt-1 text-sm text-slate-200">Des poussières électroniques autonomes qui captent, se déplacent et ont leur propre énergie.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">📦</p>
+          <h3 class="mt-2 font-semibold">Livraison par drone</h3>
+          <p class="font-bold text-amber-400">2026</p>
+          <p class="mt-1 text-sm text-slate-200">Déjà une réalité, mais bientôt une pièce de musée.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl">🚗</p>
+          <h3 class="mt-2 font-semibold">Voitures volantes</h3>
+          <p class="font-bold text-amber-400">2043</p>
+          <p class="mt-1 text-sm text-slate-200">Des voitures qui décollent directement de la route et passent au-dessus des embouteillages.</p>
+        </article>
+      </div>
+    </section>
+
   </main>
 
-  <footer>
+  <footer class="px-6 pb-6 text-right text-green-400">
     <p>Musée 2046, Nuit de l'Info 2026</p>
   </footer>
 </body>
