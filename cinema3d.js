@@ -47,8 +47,8 @@ function drawMemory(g, p, mt, full) {
   // Emoji en « Ken Burns »
   g.save(); g.translate(260, 290 + (REDUCED ? 0 : Math.sin(mt * 1.2) * 8));
   const z = REDUCED ? 1 : 0.9 + Math.min(mt, 12) * 0.025; g.scale(z, z);
-  g.globalAlpha = Math.min(1, mt / 0.6); g.filter = "sepia(.35)";
-  g.font = "190px " + EMOJI_FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(p.emoji, 0, 0);
+  g.globalAlpha = Math.min(1, mt / 0.6);
+  g.drawImage(emojiCard(p), -150, -150);
   g.restore();
   // Année, titre, texte tapé
   g.textAlign = "left"; g.globalAlpha = Math.min(1, mt / 0.5);
@@ -65,6 +65,13 @@ function drawMemory(g, p, mt, full) {
   g.fillText(full ? "▶ Espace : revenir au musée" : "Espace : accélérer", MEM_W - 24, MEM_H - 22);
 }
 
+let emojiCacheP = null; const emojiCanvas = document.createElement("canvas"); emojiCanvas.width = emojiCanvas.height = 300;
+function emojiCard(p) {
+  if (emojiCacheP === p) return emojiCanvas;
+  const g = emojiCanvas.getContext("2d"); g.clearRect(0, 0, 300, 300); g.filter = "sepia(.35)";
+  g.font = "190px " + EMOJI_FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(p.emoji, 150, 160);
+  g.filter = "none"; emojiCacheP = p; return emojiCanvas;
+}
 function filmFx(g) {
   const vg = g.createRadialGradient(512, 288, 200, 512, 288, 640);
   vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.65)");
@@ -114,10 +121,15 @@ const Cinema = {
     const p = this.p, t = this.t, endText = this.textEnd();
     if (!this.outroAt && t > endText + HOLD) this.outroAt = t;
     // Film sur l'écran
+    // Film redessiné à 30 images/s (comme une pellicule) pour économiser le processeur
     const ft = t - CURT;
+    this.flip = !this.flip;
+    if (this.flip) {
     if (ft < LEAD) { if (ft > 0) drawLeader(mg, ft); else { mg.fillStyle = "#000"; mg.fillRect(0, 0, MEM_W, MEM_H); } }
     else drawMemory(mg, p, ft - LEAD, t >= endText);
     filmFx(mg);
+    if (this.use3D) this.tex.needsUpdate = true;
+    }
     // Sortie : plongée dans l'écran, flash blanc
     let o = 0;
     if (this.outroAt) {
@@ -136,16 +148,16 @@ const Cinema = {
       const T3 = window.THREE;
       this.canvas = document.getElementById("cinema3d");
       const R = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: true });
-      R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+      R.setPixelRatio(1);
       const S = this.scene = new T3.Scene();
       S.background = new T3.Color(0x07040a); S.fog = new T3.Fog(0x07040a, 12, 36);
       this.camera = new T3.PerspectiveCamera(55, 1, 0.1, 100);
-      const std = (c, r = 0.85) => new T3.MeshStandardMaterial({ color: c, roughness: r });
+      const std = c => new T3.MeshLambertMaterial({ color: c });
       const add = (geo, mat, x, y, z) => { const m = new T3.Mesh(geo, mat); m.position.set(x, y, z); S.add(m); return m; };
 
       add(new T3.PlaneGeometry(22, 32), std(0x2a0c12), 0, 0, 2).rotation.x = -Math.PI / 2;
       add(new T3.PlaneGeometry(22, 32), std(0x12060a), 0, 10, 2).rotation.x = Math.PI / 2;
-      const wallMat = std(0x3a0f18, 0.95);
+      const wallMat = std(0x3a0f18);
       add(new T3.PlaneGeometry(32, 10), wallMat, -11, 5, 2).rotation.y = Math.PI / 2;
       add(new T3.PlaneGeometry(32, 10), wallMat, 11, 5, 2).rotation.y = -Math.PI / 2;
       add(new T3.PlaneGeometry(22, 10), wallMat, 0, 5, -13);
@@ -162,12 +174,12 @@ const Cinema = {
       const cg = new T3.PlaneGeometry(7, 8.6, 48, 1), pos = cg.attributes.position;
       for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 4.2) * 0.18);
       cg.computeVertexNormals();
-      const cm = new T3.MeshStandardMaterial({ color: 0x9b1020, roughness: 0.7, side: T3.DoubleSide });
+      const cm = new T3.MeshLambertMaterial({ color: 0x9b1020, side: T3.DoubleSide });
       this.curtL = add(cg, cm, -3.5, 4.9, -12); this.curtR = add(cg, cm, 3.5, 4.9, -12);
       add(new T3.BoxGeometry(20, 1.3, 0.6), cm, 0, 9.3, -12);
 
       // Gradins et fauteuils (instanciés)
-      const ROWS_N = 7, COLS_N = 14, seatMat = std(0x7a1020, 0.75);
+      const ROWS_N = 7, COLS_N = 14, seatMat = std(0x7a1020);
       const cush = new T3.InstancedMesh(new T3.BoxGeometry(0.85, 0.28, 0.75), seatMat, ROWS_N * COLS_N);
       const back = new T3.InstancedMesh(new T3.BoxGeometry(0.85, 0.95, 0.16), seatMat, ROWS_N * COLS_N);
       const d = new T3.Object3D(); let k = 0;
@@ -184,7 +196,7 @@ const Cinema = {
       }
       S.add(cush, back);
       // Quelques spectateurs silhouettes
-      const sil = new T3.MeshStandardMaterial({ color: 0x050307, roughness: 1 });
+      const sil = new T3.MeshLambertMaterial({ color: 0x050307 });
       [[2, 3], [2, 9], [3, 6], [4, 1], [4, 11], [5, 7], [6, 4]].forEach(([i, j]) => {
         const x = (j - 6.5) * 1.05, z = -5.5 + i * 1.9 + x * x * 0.015, base = i * 0.24;
         add(new T3.SphereGeometry(0.22, 12, 10), sil, x, base + 1.75, z + 0.2);
@@ -210,13 +222,11 @@ const Cinema = {
       S.add(new T3.Points(this.dustGeo, new T3.PointsMaterial({ color: 0xfff6d5, size: 0.05, transparent: true, opacity: 0.75, blending: T3.AdditiveBlending, depthWrite: false })));
 
       // Lumières : écran, appliques murales, ambiance
-      S.add(new T3.AmbientLight(0xffffff, 0.25));
+      S.add(new T3.AmbientLight(0xffffff, 0.2));
+      this.hemi = new T3.HemisphereLight(0xffb36b, 0x220a10, 1.2); S.add(this.hemi);
       this.screenLight = new T3.PointLight(0xffffff, 60, 34, 2); this.screenLight.position.set(0, 4.6, -10.5); S.add(this.screenLight);
-      this.sconces = [];
-      [-6, 0, 6].forEach(z => [-10.7, 10.7].forEach(x => {
-        const l = new T3.PointLight(0xff9a3c, 6, 8, 2); l.position.set(x, 5.5, z); S.add(l); this.sconces.push(l);
-        add(new T3.SphereGeometry(0.15, 10, 8), new T3.MeshBasicMaterial({ color: 0xffb36b }), x, 5.5, z);
-      }));
+      // Appliques murales : simples ampoules lumineuses (pas de vraies lumières, trop coûteuses)
+      [-6, 0, 6].forEach(z => [-10.7, 10.7].forEach(x => add(new T3.SphereGeometry(0.15, 10, 8), new T3.MeshBasicMaterial({ color: 0xffb36b }), x, 5.5, z)));
       addEventListener("resize", () => this.active && this.use3D && this.resize());
       this.built = true;
       return true;
@@ -235,7 +245,7 @@ const Cinema = {
     const c = Math.min(1, t / CURT), ce = c * c * (3 - 2 * c);
     this.curtL.position.x = -3.5 - ce * 7; this.curtR.position.x = 3.5 + ce * 7;
     const dim = 1 - Math.min(1, t / (CURT + 0.8)) * 0.8;
-    this.sconces.forEach(l => { l.intensity = 6 * dim; });
+    this.hemi.intensity = 1.2 * dim + 0.1;
     this.screenLight.intensity = REDUCED ? 55 : 50 + Math.random() * 12;
     this.beam.material.opacity = REDUCED ? 0.07 : 0.06 + Math.random() * 0.015;
     // Caméra : travelling vers l'écran puis plongée dedans
@@ -250,7 +260,6 @@ const Cinema = {
       a[i * 3] = dx + Math.sin(t * 0.3 + ph) * 0.12; a[i * 3 + 1] = dy + Math.sin(t * 0.21 + ph * 2) * 0.1; a[i * 3 + 2] = dz;
     });
     this.dustGeo.attributes.position.needsUpdate = true;
-    this.tex.needsUpdate = true;
     this.renderer.render(this.scene, cam3);
   },
 

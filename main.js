@@ -16,6 +16,8 @@ function toast(msg, ms = 3200) {
 }
 function updateHud() {
   const s = stats();
+  ROOMS.forEach(r => { r.done = 0; });
+  paintings.forEach(p => { if (p.restored) p.room.done++; });
   $("count").textContent = `${s.saved} / ${TOTAL}`;
   $("barfill").style.width = (s.saved / TOTAL * 100) + "%";
   $("lost").textContent = G.mode === "calme" ? "Visite tranquille" : `${s.lost} perdu${s.lost > 1 ? "s" : ""} · ${s.danger} en danger`;
@@ -32,12 +34,15 @@ function updatePlace() {
   $("rn-sub").textContent = r ? r.sub : h ? h.sub : "";
   if (r) Sound.beep([330, 440], 0.07, "sine", 0.03);
 }
+let promptKey = "";
 function updatePrompt() {
-  const el = $("prompt"), p = nearP;
-  if (seq.state === "explore" && p && !p.lost) {
-    el.style.display = "block";
-    el.textContent = p.restored ? "E · Revoir le souvenir" : "E · Entrer dans le tableau";
-  } else el.style.display = "none";
+  const p = nearP, show = seq.state === "explore" && p && !p.lost;
+  const key = show ? (p.restored ? "E · Revoir le souvenir" : "E · Entrer dans le tableau") : "";
+  if (key === promptKey) return;   // ne touche au DOM que si ça change
+  promptKey = key;
+  const el = $("prompt");
+  el.style.display = show ? "block" : "none";
+  if (show) el.textContent = key;
 }
 
 /* ---------- Séquence du souvenir ---------- */
