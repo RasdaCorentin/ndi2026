@@ -7,134 +7,203 @@
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 <body class="bg-[#0b1026] text-white font-sans scroll-smooth">
+  <a href="#contenu" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:rounded focus:bg-yellow-400 focus:px-3 focus:py-2 focus:text-black">Aller au contenu</a>
 
   <header class="px-6 pt-10 pb-6 text-center">
     <h1 class="text-4xl font-bold text-sky-300">Bienvenue au Musée 2046</h1>
-    <p id="chapo" class="mt-3 text-slate-300">Les plus belles réussites de l'Humanité, de 2026 à 2046.</p>
-    <nav class="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2">
-      <a href="#sante" class="text-orange-500 hover:text-orange-300 hover:underline">Salle Santé</a>
-      <a href="#espace" class="text-orange-500 hover:text-orange-300 hover:underline">Salle Espace</a>
-      <a href="#energie" class="text-orange-500 hover:text-orange-300 hover:underline">Salle Énergie</a>
-      <a href="#technologie" class="text-orange-500 hover:text-orange-300 hover:underline">Salle Technologie</a>
+    <p id="chapo" class="mt-3 text-slate-300">Les plus belles réussites de l'Humanité, de 2006 à 2046.</p>
+    <nav aria-label="Salles du musée" class="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2">
+      <a href="#sante" class="text-orange-500 underline-offset-4 hover:text-orange-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400">Salle Santé</a>
+      <a href="#espace" class="text-orange-500 underline-offset-4 hover:text-orange-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400">Salle Espace</a>
+      <a href="#energie" class="text-orange-500 underline-offset-4 hover:text-orange-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400">Salle Énergie</a>
+      <a href="#technologie" class="text-orange-500 underline-offset-4 hover:text-orange-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400">Salle Technologie</a>
+      <a href="#informatique" class="text-orange-500 underline-offset-4 hover:text-orange-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400">Salle Informatique</a>
     </nav>
   </header>
 
-  <main class="px-4 pb-10">
+  <main id="contenu" class="px-4 pb-10">
 
     <!-- Salle 1 : Santé -->
-    <section id="sante" class="mx-auto my-6 max-w-4xl scroll-mt-6 rounded-xl bg-[#1e2a4a] p-6">
-      <h2 class="mb-4 text-center text-2xl font-semibold text-yellow-400">Salle 1 : La santé</h2>
+    <section id="sante" aria-labelledby="t-sante" class="mx-auto my-6 max-w-4xl scroll-mt-6 rounded-xl bg-[#1e2a4a] p-6">
+      <h2 id="t-sante" class="mb-4 text-center text-2xl font-semibold text-yellow-400">Salle 1 : La santé</h2>
       <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">🧬</p>
+          <p class="text-4xl" aria-hidden="true">🧬</p>
           <h3 class="mt-2 font-semibold">CRISPR</h3>
-          <p class="font-bold text-amber-400">2012</p>
+          <p class="font-bold text-amber-400">2012<span class="ml-2 rounded bg-emerald-900 px-2 py-0.5 text-xs font-medium text-emerald-200">Fait réel</span></p>
           <p class="mt-1 text-sm text-slate-200">Des ciseaux pour corriger l'ADN et soigner des maladies génétiques.</p>
         </article>
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">💉</p>
+          <p class="text-4xl" aria-hidden="true">💉</p>
           <h3 class="mt-2 font-semibold">Vaccins ARN</h3>
-          <p class="font-bold text-amber-400">2020</p>
+          <p class="font-bold text-amber-400">2020<span class="ml-2 rounded bg-emerald-900 px-2 py-0.5 text-xs font-medium text-emerald-200">Fait réel</span></p>
           <p class="mt-1 text-sm text-slate-200">Des vaccins créés en quelques mois face à une pandémie.</p>
         </article>
       </div>
     </section>
 
     <!-- Salle 2 : Espace -->
-    <section id="espace" class="mx-auto my-6 max-w-4xl scroll-mt-6 rounded-xl bg-[#1e2a4a] p-6">
-      <h2 class="mb-4 text-center text-2xl font-semibold text-yellow-400">Salle 2 : L'espace</h2>
+    <section id="espace" aria-labelledby="t-espace" class="mx-auto my-6 max-w-4xl scroll-mt-6 rounded-xl bg-[#1e2a4a] p-6">
+      <h2 id="t-espace" class="mb-4 text-center text-2xl font-semibold text-yellow-400">Salle 2 : L'espace</h2>
       <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">🌳</p>
+          <p class="text-4xl" aria-hidden="true">🌳</p>
           <h3 class="mt-2 font-semibold">Le premier arbre martien</h3>
-          <p class="font-bold text-amber-400">2038</p>
+          <p class="font-bold text-amber-400">2038<span class="ml-2 rounded bg-violet-900 px-2 py-0.5 text-xs font-medium text-violet-200">Projection</span></p>
           <p class="mt-1 text-sm text-slate-200">Un arbre planté sur Mars survit deux ans dans l'atmosphère, premier pas vers la terraformation.</p>
         </article>
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">🔴</p>
+          <p class="text-4xl" aria-hidden="true">🔴</p>
           <h3 class="mt-2 font-semibold">Terraformation de Mars</h3>
-          <p class="font-bold text-amber-400">2046</p>
+          <p class="font-bold text-amber-400">2046<span class="ml-2 rounded bg-violet-900 px-2 py-0.5 text-xs font-medium text-violet-200">Projection</span></p>
           <p class="mt-1 text-sm text-slate-200">Une planète rendue peu à peu habitable : l'idée d'une seconde Terre prend forme.</p>
         </article>
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">🌙</p>
+          <p class="text-4xl" aria-hidden="true">🌙</p>
           <h3 class="mt-2 font-semibold">Hubs et bunkers lunaires</h3>
-          <p class="font-bold text-amber-400">2040</p>
+          <p class="font-bold text-amber-400">2040<span class="ml-2 rounded bg-violet-900 px-2 py-0.5 text-xs font-medium text-violet-200">Projection</span></p>
           <p class="mt-1 text-sm text-slate-200">Des bases permanentes sur la Lune, où des ouvriers récoltent les pierres lunaires.</p>
         </article>
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">🌀</p>
+          <p class="text-4xl" aria-hidden="true">🌀</p>
           <h3 class="mt-2 font-semibold">Téléportation par trous de ver</h3>
-          <p class="font-bold text-amber-400">2045</p>
+          <p class="font-bold text-amber-400">2045<span class="ml-2 rounded bg-violet-900 px-2 py-0.5 text-xs font-medium text-violet-200">Projection</span></p>
           <p class="mt-1 text-sm text-slate-200">Des raccourcis à travers l'espace-temps pour se déplacer sans traverser la distance.</p>
         </article>
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">📡</p>
+          <p class="text-4xl" aria-hidden="true">📡</p>
           <h3 class="mt-2 font-semibold">Communication quantique instantanée</h3>
-          <p class="font-bold text-amber-400">2044</p>
+          <p class="font-bold text-amber-400">2044<span class="ml-2 rounded bg-violet-900 px-2 py-0.5 text-xs font-medium text-violet-200">Projection</span></p>
           <p class="mt-1 text-sm text-slate-200">Un message envoyé à des années-lumière en quelques secondes grâce au quantique.</p>
         </article>
       </div>
     </section>
 
     <!-- Salle 3 : Énergie -->
-    <section id="energie" class="mx-auto my-6 max-w-4xl scroll-mt-6 rounded-xl bg-[#1e2a4a] p-6">
-      <h2 class="mb-4 text-center text-2xl font-semibold text-yellow-400">Salle 3 : L'énergie</h2>
+    <section id="energie" aria-labelledby="t-energie" class="mx-auto my-6 max-w-4xl scroll-mt-6 rounded-xl bg-[#1e2a4a] p-6">
+      <h2 id="t-energie" class="mb-4 text-center text-2xl font-semibold text-yellow-400">Salle 3 : L'énergie</h2>
       <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">☀️</p>
+          <p class="text-4xl" aria-hidden="true">☀️</p>
           <h3 class="mt-2 font-semibold">La fusion nucléaire</h3>
-          <p class="font-bold text-amber-400">2040</p>
+          <p class="font-bold text-amber-400">2040<span class="ml-2 rounded bg-violet-900 px-2 py-0.5 text-xs font-medium text-violet-200">Projection</span></p>
           <p class="mt-1 text-sm text-slate-200">Reproduire l'énergie du Soleil sur Terre : une électricité abondante et propre.</p>
         </article>
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">⚛️</p>
+          <p class="text-4xl" aria-hidden="true">⚛️</p>
           <h3 class="mt-2 font-semibold">Mini-réacteurs nucléaires</h3>
-          <p class="font-bold text-amber-400">2030</p>
+          <p class="font-bold text-amber-400">2030<span class="ml-2 rounded bg-violet-900 px-2 py-0.5 text-xs font-medium text-violet-200">Projection</span></p>
           <p class="mt-1 text-sm text-slate-200">Une mini centrale nucléaire portative, installable au plus près des besoins.</p>
         </article>
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">🔋</p>
+          <p class="text-4xl" aria-hidden="true">🔋</p>
           <h3 class="mt-2 font-semibold">Batterie sur puce</h3>
-          <p class="font-bold text-amber-400">2035</p>
+          <p class="font-bold text-amber-400">2035<span class="ml-2 rounded bg-violet-900 px-2 py-0.5 text-xs font-medium text-violet-200">Projection</span></p>
           <p class="mt-1 text-sm text-slate-200">Une puce minuscule qui stocke d'immenses quantités d'énergie : le stockage n'est plus un problème.</p>
         </article>
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">💧</p>
+          <p class="text-4xl" aria-hidden="true">💧</p>
           <h3 class="mt-2 font-semibold">Voitures à l'eau</h3>
-          <p class="font-bold text-amber-400">2041</p>
+          <p class="font-bold text-amber-400">2041<span class="ml-2 rounded bg-violet-900 px-2 py-0.5 text-xs font-medium text-violet-200">Projection</span></p>
           <p class="mt-1 text-sm text-slate-200">Des véhicules qui roulent grâce à l'eau, sans émission polluante.</p>
         </article>
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">🕳️</p>
+          <p class="text-4xl" aria-hidden="true">🕳️</p>
           <h3 class="mt-2 font-semibold">Générateur de trou noir</h3>
-          <p class="font-bold text-amber-400">2042</p>
+          <p class="font-bold text-amber-400">2042<span class="ml-2 rounded bg-violet-900 px-2 py-0.5 text-xs font-medium text-violet-200">Projection</span></p>
           <p class="mt-1 text-sm text-slate-200">Fabriquer un trou noir à la demande, pour l'énergie et pour les voyages.</p>
         </article>
       </div>
     </section>
 
     <!-- Salle 4 : Technologie et mobilité -->
-    <section id="technologie" class="mx-auto my-6 max-w-4xl scroll-mt-6 rounded-xl bg-[#1e2a4a] p-6">
-      <h2 class="mb-4 text-center text-2xl font-semibold text-yellow-400">Salle 4 : Technologie et mobilité</h2>
+    <section id="technologie" aria-labelledby="t-technologie" class="mx-auto my-6 max-w-4xl scroll-mt-6 rounded-xl bg-[#1e2a4a] p-6">
+      <h2 id="t-technologie" class="mb-4 text-center text-2xl font-semibold text-yellow-400">Salle 4 : Technologie et mobilité</h2>
       <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">✨</p>
+          <p class="text-4xl" aria-hidden="true">✨</p>
           <h3 class="mt-2 font-semibold">Smart Dust</h3>
-          <p class="font-bold text-amber-400">2036</p>
+          <p class="font-bold text-amber-400">2036<span class="ml-2 rounded bg-violet-900 px-2 py-0.5 text-xs font-medium text-violet-200">Projection</span></p>
           <p class="mt-1 text-sm text-slate-200">Des poussières électroniques autonomes qui captent, se déplacent et ont leur propre énergie.</p>
         </article>
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">📦</p>
+          <p class="text-4xl" aria-hidden="true">📦</p>
           <h3 class="mt-2 font-semibold">Livraison par drone</h3>
-          <p class="font-bold text-amber-400">2026</p>
+          <p class="font-bold text-amber-400">2026<span class="ml-2 rounded bg-emerald-900 px-2 py-0.5 text-xs font-medium text-emerald-200">Fait réel</span></p>
           <p class="mt-1 text-sm text-slate-200">Déjà une réalité, mais bientôt une pièce de musée.</p>
         </article>
         <article class="rounded-lg bg-[#2d3b63] p-4">
-          <p class="text-4xl">🚗</p>
+          <p class="text-4xl" aria-hidden="true">🚗</p>
           <h3 class="mt-2 font-semibold">Voitures volantes</h3>
-          <p class="font-bold text-amber-400">2043</p>
+          <p class="font-bold text-amber-400">2043<span class="ml-2 rounded bg-violet-900 px-2 py-0.5 text-xs font-medium text-violet-200">Projection</span></p>
           <p class="mt-1 text-sm text-slate-200">Des voitures qui décollent directement de la route et passent au-dessus des embouteillages.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Salle 5 : Informatique -->
+    <section id="informatique" aria-labelledby="t-informatique" class="mx-auto my-6 max-w-4xl scroll-mt-6 rounded-xl bg-[#1e2a4a] p-6">
+      <h2 id="t-informatique" class="mb-4 text-center text-2xl font-semibold text-yellow-400">Salle 5 : L'informatique</h2>
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl" aria-hidden="true">💬</p>
+          <h3 class="mt-2 font-semibold">Les réseaux sociaux</h3>
+          <p class="font-bold text-amber-400">2006<span class="ml-2 rounded bg-emerald-900 px-2 py-0.5 text-xs font-medium text-emerald-200">Fait réel</span></p>
+          <p class="mt-1 text-sm text-slate-200">Facebook s'ouvre à tout le monde et Twitter publie son premier message. Des milliards de personnes partagent en temps réel : le lien à distance d'un côté, la désinformation et le harcèlement de l'autre.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl" aria-hidden="true">📱</p>
+          <h3 class="mt-2 font-semibold">Le premier iPhone</h3>
+          <p class="font-bold text-amber-400">2007<span class="ml-2 rounded bg-emerald-900 px-2 py-0.5 text-xs font-medium text-emerald-200">Fait réel</span></p>
+          <p class="mt-1 text-sm text-slate-200">Un téléphone, un baladeur et un navigateur web réunis dans un écran tactile. Il a fixé la forme du smartphone pour vingt ans.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl" aria-hidden="true">🎵</p>
+          <h3 class="mt-2 font-semibold">TikTok et la vidéo courte</h3>
+          <p class="font-bold text-amber-400">2016<span class="ml-2 rounded bg-emerald-900 px-2 py-0.5 text-xs font-medium text-emerald-200">Fait réel</span></p>
+          <p class="mt-1 text-sm text-slate-200">Des vidéos de quelques secondes choisies par un algorithme de recommandation. Plus d'un milliard d'utilisateurs en quelques années.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl" aria-hidden="true">💻</p>
+          <h3 class="mt-2 font-semibold">La puce Apple M1</h3>
+          <p class="font-bold text-amber-400">2020<span class="ml-2 rounded bg-emerald-900 px-2 py-0.5 text-xs font-medium text-emerald-200">Fait réel</span></p>
+          <p class="mt-1 text-sm text-slate-200">Une puce basée sur l'architecture ARM : plus rapide, moins gourmande. La preuve qu'on peut gagner en puissance en consommant moins.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl" aria-hidden="true">🔬</p>
+          <h3 class="mt-2 font-semibold">AlphaFold et les protéines</h3>
+          <p class="font-bold text-amber-400">2020<span class="ml-2 rounded bg-emerald-900 px-2 py-0.5 text-xs font-medium text-emerald-200">Fait réel</span></p>
+          <p class="mt-1 text-sm text-slate-200">Une IA prédit la forme des protéines avec une précision proche du laboratoire. Prix Nobel de chimie 2024 pour ses créateurs.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl" aria-hidden="true">🖼️</p>
+          <h3 class="mt-2 font-semibold">Les NFT</h3>
+          <p class="font-bold text-amber-400">2021<span class="ml-2 rounded bg-emerald-900 px-2 py-0.5 text-xs font-medium text-emerald-200">Fait réel</span></p>
+          <p class="mt-1 text-sm text-slate-200">Un certificat numérique qui prouve la possession d'un objet numérique. Une fièvre mondiale, puis un marché effondré dès 2022 : une mode n'est pas toujours un progrès.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl" aria-hidden="true">💡</p>
+          <h3 class="mt-2 font-semibold">Les grands modèles de langage</h3>
+          <p class="font-bold text-amber-400">2022<span class="ml-2 rounded bg-emerald-900 px-2 py-0.5 text-xs font-medium text-emerald-200">Fait réel</span></p>
+          <p class="mt-1 text-sm text-slate-200">Avec ChatGPT, l'ordinateur comprend enfin nos phrases de tous les jours : 100 millions d'utilisateurs en deux mois.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl" aria-hidden="true">🧠</p>
+          <h3 class="mt-2 font-semibold">Neuralink</h3>
+          <p class="font-bold text-amber-400">2024<span class="ml-2 rounded bg-emerald-900 px-2 py-0.5 text-xs font-medium text-emerald-200">Fait réel</span></p>
+          <p class="mt-1 text-sm text-slate-200">Un implant cérébral permet à un patient paralysé de déplacer un curseur par la pensée. L'espoir de l'autonomie, et de vraies questions d'éthique.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl" aria-hidden="true">🤖</p>
+          <h3 class="mt-2 font-semibold">L'IA agentique</h3>
+          <p class="font-bold text-amber-400">2025<span class="ml-2 rounded bg-emerald-900 px-2 py-0.5 text-xs font-medium text-emerald-200">Fait réel</span></p>
+          <p class="mt-1 text-sm text-slate-200">Les IA ne se contentent plus de répondre : elles agissent, en découpant un objectif en étapes. L'humain fixe le but, donne les limites et valide.</p>
+        </article>
+        <article class="rounded-lg bg-[#2d3b63] p-4">
+          <p class="text-4xl" aria-hidden="true">🎧</p>
+          <h3 class="mt-2 font-semibold">Le vibe coding</h3>
+          <p class="font-bold text-amber-400">2025<span class="ml-2 rounded bg-emerald-900 px-2 py-0.5 text-xs font-medium text-emerald-200">Fait réel</span></p>
+          <p class="mt-1 text-sm text-slate-200">Décrire en langage courant ce que l'on veut et laisser l'IA écrire le code. Des gens qui n'ont jamais programmé créent leur propre application.</p>
         </article>
       </div>
     </section>
@@ -142,7 +211,8 @@
   </main>
 
   <footer class="px-6 pb-6 text-right text-green-400">
-    <p>Musée 2046, Nuit de l'Info 2026</p>
+    <p>Musée 2046, Nuit de l'Info 2026 (20e édition)</p>
+    <p class="text-xs text-slate-400">Salle Informatique d'après le projet « Mémoire 2046 » (HarenaFiantso).</p>
   </footer>
 </body>
 </html>
