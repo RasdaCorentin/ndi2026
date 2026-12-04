@@ -6,10 +6,12 @@
 //   [3 L'énergie     ] [4 Technologie        ] [5 L'informatique   ]
 //   [2 L'espace      ] [9 Rotonde d'honneur  ] [6 Aventures humaines]
 //   [1 La santé      ] [   Grand hall        ] [7 Collection insolite]
-//                      [   Entrée            ] [8 Scandales et gaffes]
+//   [Pas perdus      ] [   Entrée            ] [8 Scandales et gaffes]
+//                      [   Salle 0 (cachée)  ]
 // Le parcours fait le tour du grand hall dans l'ordre des salles ; la rotonde se garde pour la fin.
+// La salle des pas perdus (téléporteurs) et la Salle 0 (réserves) n'ont pas de porte : on s'y téléporte.
 
-const TS = 16, MW = 76, MH = 66;
+const TS = 16, MW = 76, MH = 84;
 const mkCanvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -26,11 +28,41 @@ const SPACES = [
   { id: "aventures", x: 50, y: 22, w: 24, h: 16, north: 5, cim: 2 },
   { id: "insolite", x: 50, y: 41, w: 24, h: 10, north: 5, cim: 1 },
   { id: "scandales", x: 50, y: 54, w: 24, h: 10, north: 6, cim: 1 },
+  { id: "hub", x: 4, y: 50, w: 20, h: 12 },
+  { id: "reserves", x: 26, y: 66, w: 24, h: 14, cim: 1, hidden: true },
 ];
 const SPACE_TEXT = {
   hall: ["Grand hall", "Les réussites de l'Humanité, 2006 → 2046"],
   entree: ["Entrée du musée", "Bienvenue en 2046"],
+  hub: ["Salle des pas perdus", "Téléporteurs : on ne s'y perd plus"],
+  reserves: ["Salle 0 : Les réserves", "Ce que le musée ne montre pas"],
 };
+const SPACE_TINT = { hub: "#67e8f9", reserves: "#8b5cf6" };
+
+/* ---------- Téléporteurs : un dans un coin de chaque salle, un à l'entrée, tous reliés à la salle des pas perdus ---------- */
+const TP_ORDER = ["entree", "sante", "espace", "energie", "technologie", "informatique", "aventures", "insolite", "scandales", "nuit"];
+const TPADS = {
+  entree: [30, 57.4], sante: [4.5, 43.4], espace: [4.5, 30.4], energie: [4.5, 11.4], technologie: [30, 11.4],
+  informatique: [71.5, 17.4], aventures: [71.5, 36.4], insolite: [71.5, 49.4], scandales: [71.5, 62.4], nuit: [30, 26.4],
+  reserves: [47, 78.4],
+};
+// Dans la salle des pas perdus : les dix plateformes en cadran d'horloge, l'entrée en bas ; la Salle 0 au centre
+const HUB_C = [14, 56.2];
+const HUB_PADS = {};
+TP_ORDER.forEach((id, i) => { const a = Math.PI / 2 + i * Math.PI / 5; HUB_PADS[id] = [HUB_C[0] + Math.cos(a) * 7.2, HUB_C[1] + Math.sin(a) * 3.7]; });
+HUB_PADS.reserves = HUB_C.slice();
+const TP_LABEL = { entree: "Entrée", sante: "1 · Santé", espace: "2 · Espace", energie: "3 · Énergie", technologie: "4 · Techno", informatique: "5 · Info", aventures: "6 · Aventures", insolite: "7 · Insolite", scandales: "8 · Scandales", nuit: "9 · Rotonde", reserves: "0 · Réserves" };
+
+/* ---------- Salle 0 : emplacements ---------- */
+const RES = {
+  north: [29, 32, 44, 47],                    // tableaux couverts, mur du fond (tuile x)
+  rack: [29.5, 35.5, 40.5, 46.5],              // tableaux couverts sur la cimaise
+  mur: { x: 38, y: 64 },                      // le mur des noms
+  stairs: { x: 27, y: 67.6 },                 // l'escalier qui remonte
+  easel: { x: 33, y: 77 }, lectern: { x: 43, y: 77 }, core: { x: 38, y: 77.2 },
+  arrive: { x: 28.6, y: 68.7 },
+};
+const EASEL_ROTONDE = { x: 38, y: 20 };       // le centième tableau, une fois écrit
 // Portes : [x, y, largeur, hauteur] en tuiles (passages dans les murs)
 const DOORS = [
   [26, 7, 2, 3], [48, 7, 2, 3], [26, 39, 2, 3], [48, 42, 2, 3], [48, 55, 2, 3],
@@ -44,20 +76,8 @@ const PORTAL = { x: 38 * TS, y: 23 * TS };
 const START = { x: 38 * TS, y: 57 * TS };
 const SIGNS = [
   [29.5, 40, "◀ 1 · La santé"], [46.5, 43, "7 · Insolite ▶"], [38, 31.6, "▲ 9 · Rotonde d'honneur"],
-  [38, 50.6, "▲ Grand hall"], [46.5, 56, "8 · Scandales ▶"],
+  [38, 50.6, "▲ Grand hall"], [46.5, 56, "8 · Scandales ▶"], [30, 55.9, "Téléporteur ▼"],
 ];
-// Visiteurs (personnages 0x72) : [sprite, tuile x, tuile y, regard à gauche, répliques]
-const NPCS = [
-  ["doc", 33, 55, false, ["Bienvenue au Musée 2046 !", "Les tableaux s'effacent : entrez dedans pour sauver les souvenirs."]],
-  ["knight_f", 41, 42, true, ["La rotonde d'honneur, au nord, se garde pour la fin.", "Commencez par la salle 1, à l'ouest."]],
-  ["lizard_f", 6, 43, false, ["Ici, on a appris à corriger l'ADN.", "Et à vacciner la planète entière."]],
-  ["wizzard_m", 20, 29, true, ["En 2046, on plante des arbres sur Mars.", "Enfin… si vous sauvez ce souvenir."]],
-  ["elf_f", 70, 16, true, ["Une IA a écrit tout ce musée ?", "Non : des Nuitudiants, en une nuit."]],
-  ["pumpkin_dude", 54, 49, false, ["J'ai inventé la chaussette qui ne se perd jamais.", "…Je l'avais posée où, déjà ?"]],
-  ["dwarf_m", 70, 62, true, ["Covfefe.", "…Personne ne sait ce que ça veut dire."]],
-];
-// Cadres des sprites dans l'atlas 0x72 (x, y, l, h) : 4 images d'animation, décalées de 16 px
-const NPC_FRAMES = { doc: [368, 345, 16, 23], knight_f: [128, 68, 16, 28], lizard_f: [128, 196, 16, 28], wizzard_m: [128, 164, 16, 28], elf_f: [128, 4, 16, 28], pumpkin_dude: [368, 321, 16, 23], dwarf_m: [128, 292, 16, 28] };
 
 const GRID = new Uint8Array(MW * MH);               // 1 = sol, 0 = mur
 const isFloor = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && GRID[y * MW + x] === 1;
@@ -66,6 +86,30 @@ const spaceAt = (px, py) => { const tx = Math.floor(px / TS), ty = Math.floor(py
 const SOLIDS = [];                                   // obstacles en pixels {x0, y0, x1, y1}
 
 /* ---------- Construction du plan et placement des tableaux ---------- */
+// Emplacements serrés sur le mur du fond : chaque tronçon de mur plein (entre les coins et les portes)
+// reçoit autant de cadres que possible, espacés de 48 px et centrés, avec une marge de 6 px.
+function packNorth(s, fy) {
+  const ok = x => {
+    const a = Math.floor((x - 24) / TS), b = Math.floor((x + 23) / TS);
+    for (let tx = a - 1; tx <= b + 1; tx++) {
+      if (tx >= a && tx <= b && !isFace(tx, fy)) return false;
+      if (isFloor(tx, fy) || isFloor(tx, fy + 1)) return false;
+    }
+    return true;
+  };
+  const out = [];
+  let lo = null;
+  for (let x = s.x * TS; x <= (s.x + s.w) * TS + 2; x += 2) {
+    const good = x < (s.x + s.w) * TS && ok(x);
+    if (good && lo === null) lo = x;
+    if (!good && lo !== null) {
+      const hi = x - 2, k = Math.floor((hi - lo) / 48) + 1, x0 = lo + ((hi - lo) - (k - 1) * 48) / 2;
+      for (let i = 0; i < k; i++) out.push({ x: Math.round(x0 + i * 48), fy });
+      lo = null;
+    }
+  }
+  return out;
+}
 function pickEven(list, k) {
   if (k >= list.length) return list.slice();
   const out = [];
@@ -98,7 +142,12 @@ function buildMuseum() {
       const n = Math.floor((s.w * TS - 12) / 48);
       for (let k = 0; k < n; k++) {
         const x = s.x * TS + (s.w * TS - (n - 1) * 48) / 2 + k * 48;
-        const blocked = !isFace(Math.floor((x - 18) / TS), fy) || !isFace(Math.floor((x + 17) / TS), fy);
+        // Le cadre doit reposer sur un mur plein, sans passage dessous ni à côté (sinon il flotte au milieu d'une porte)
+        let blocked = false;
+        for (let tx = Math.floor((x - 18) / TS) - 1; tx <= Math.floor((x + 17) / TS) + 1; tx++) {
+          const inFrame = tx >= Math.floor((x - 18) / TS) && tx <= Math.floor((x + 17) / TS);
+          if ((inFrame && !isFace(tx, fy)) || isFloor(tx, fy) || isFloor(tx, fy + 1)) { blocked = true; break; }
+        }
         if (!blocked) north.push({ x, fy });
       }
     }
@@ -107,16 +156,32 @@ function buildMuseum() {
       const n = Math.floor(c.L / 3);
       for (let k = 0; k < n; k++) cim.push({ x: c.x * TS + (c.L * TS - (n - 1) * 48) / 2 + k * 48, fy: c.y + 1 });
     }
-    const nN = Math.min(s.north, north.length, list.length);
+    // Pas assez de place (une porte coupe le mur du fond) : on range les cadres plus serré, de part et d'autre de la porte
+    if (s.id !== "nuit" && Math.min(Math.max(s.north, list.length - cim.length), north.length) + cim.length < list.length) north = packNorth(s, fy);
+    const nN = Math.min(north.length, list.length, Math.max(s.north, list.length - cim.length));
     const pn = pickEven(north, nN), pc = pickEven(cim, list.length - nN);
     s.freeNorth = north.filter(o => !pn.includes(o));
     [...pn, ...pc].forEach((o, i) => {
       const p = list[i]; if (!p) return;
       p.x = o.x; p.y = o.fy * TS + 16; p.standY = (o.fy + 2) * TS; p.space = s;
     });
+    if (list.length > pn.length + pc.length) console.warn(`Salle ${s.id} : ${list.length - pn.length - pc.length} tableau(x) sans place`);
   }
   for (const [x, y] of COLUMNS) SOLIDS.push({ x0: x * TS + 1, y0: y * TS + 4, x1: x * TS + 15, y1: y * TS + 16 });
-  for (const n of NPCS) SOLIDS.push({ x0: n[1] * TS + 2, y0: n[2] * TS + 8, x1: n[1] * TS + 14, y1: n[2] * TS + 16 });
+  // Visiteurs immobiles (le robot et les Oubliés ne bloquent pas le passage)
+  for (const n of NPC_DEFS) {
+    if (n.path) continue;
+    const w = n.wide ? 15 : 6, cx = n.x * TS + 8;
+    n.solid = { x0: cx - w, y0: n.y * TS + 6, x1: cx + w, y1: n.y * TS + 16 };
+    SOLIDS.push(n.solid);
+  }
+  // Mobilier de la Salle 0 et chevalet de la rotonde
+  const box = (x, y, hw, h) => { const b = { x0: x * TS - hw, y0: y * TS - h, x1: x * TS + hw, y1: y * TS }; SOLIDS.push(b); return b; };
+  for (const [x, y] of RES_CRATES) SOLIDS.push({ x0: x * TS, y0: y * TS - 12, x1: x * TS + 18, y1: y * TS });
+  RES.easel.solid = box(RES.easel.x, RES.easel.y, 9, 7);
+  RES.lectern.solid = box(RES.lectern.x, RES.lectern.y, 6, 6);
+  RES.core.solid = box(RES.core.x, RES.core.y, 10, 8);
+  EASEL_ROTONDE.solid = box(EASEL_ROTONDE.x, EASEL_ROTONDE.y, 9, 7);
 }
 
 /* ---------- Rendu du décor fixe ---------- */
@@ -135,8 +200,29 @@ function bakeMap(atlas) {
   }
   // Teinte légère de chaque salle (on s'y repère mieux)
   for (const s of SPACES) {
-    if (!s.room) continue;
-    g.globalAlpha = 0.07; g.fillStyle = s.room.color; g.fillRect(s.x * TS, s.y * TS, s.w * TS, s.h * TS); g.globalAlpha = 1;
+    const col = s.room ? s.room.color : SPACE_TINT[s.id];
+    if (!col) continue;
+    g.globalAlpha = s.id === "reserves" ? 0.14 : 0.07; g.fillStyle = col; g.fillRect(s.x * TS, s.y * TS, s.w * TS, s.h * TS); g.globalAlpha = 1;
+  }
+  // Salle des pas perdus : rosace au sol, comme un cadran
+  {
+    const cx = HUB_C[0] * TS, cy = HUB_C[1] * TS;
+    for (let y = -90; y <= 90; y++) for (let x = -150; x <= 150; x++) {
+      const r = Math.hypot(x / 7.2 / TS, y / 3.7 / TS);
+      const ring = Math.abs(r - 1) < 0.035 || Math.abs(r - 0.45) < 0.03 || Math.abs(r - 0.22) < 0.05;
+      if (!ring) continue;
+      g.fillStyle = r > 0.9 ? "rgba(103,232,249,.32)" : "rgba(165,243,252,.22)"; g.fillRect(cx + x, cy + y, 1, 1);
+    }
+    for (let k = 0; k < 10; k++) {
+      const a = Math.PI / 2 + k * Math.PI / 5;
+      for (let t = 0.3; t < 0.9; t += 0.01) { g.fillStyle = "rgba(103,232,249,.16)"; g.fillRect(Math.round(cx + Math.cos(a) * t * 7.2 * TS), Math.round(cy + Math.sin(a) * t * 3.7 * TS), 1, 1); }
+    }
+  }
+  // Salle 0 : poussière et caisses d'archives
+  {
+    const s = SPACES.find(s => s.id === "reserves");
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(200,190,170,${(0.03 + rnd() * 0.06).toFixed(3)})`; g.fillRect(s.x * TS + rnd() * s.w * TS, s.y * TS + rnd() * s.h * TS, 1 + rnd() * 2, 1); }
+    for (const [x, y] of RES_CRATES) drawCrate(g, x * TS, y * TS);
   }
   // Tapis rouges
   for (const [x, y, w, h] of CARPETS) drawCarpet(g, x * TS + 2, y * TS, w * TS - 4, h * TS);
@@ -198,6 +284,14 @@ function railV(g, x, y, left) {             // arête verticale (4 px)
   const cols = left ? [C.line, C.light, C.stone, C.line] : [C.line, C.stone, C.light, C.line];
   cols.forEach((col, i) => { g.fillStyle = col; g.fillRect(x + i, y, 1, TS); });
   g.fillStyle = C.line; g.fillRect(x + 1, y + ((y / TS) % 2 ? 5 : 12), 2, 1);
+}
+const RES_CRATES = [[26.2, 78.2], [27.4, 78.2], [26.2, 76.9], [48.3, 73.3], [48.3, 74.6]];
+function drawCrate(g, x, y) {                 // caisse d'archives (vue de trois quarts), 18 x 16 px, posée sur (x, y) = coin bas gauche
+  g.fillStyle = "#1a1220"; g.fillRect(x, y - 16, 18, 16);
+  g.fillStyle = "#8a5a2c"; g.fillRect(x + 1, y - 15, 16, 14);
+  g.fillStyle = "#a8743a"; g.fillRect(x + 1, y - 15, 16, 4);
+  g.fillStyle = "#6a4220"; g.fillRect(x + 1, y - 7, 16, 1); g.fillRect(x + 8, y - 11, 1, 10);
+  g.fillStyle = "#e9dcc0"; g.fillRect(x + 3, y - 9, 4, 3);
 }
 function drawCarpet(g, x, y, w, h) {
   g.fillStyle = "#2a0a10"; g.fillRect(x, y, w, h);

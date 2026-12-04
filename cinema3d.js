@@ -93,14 +93,14 @@ function drawMemory(g, p, mt, full) {
     g.globalAlpha = 1;
     void tw;
   }
-  // Sous-titres (texte du tableau, tapé au rythme de la voix off)
+  // Sous-titres (texte du tableau, tapé pendant que le narrateur le lit)
   const n = Math.max(0, Math.min(p.text.length, Math.floor((mt - 0.8) * CPS)));
   if (n > 0) {
     g.font = "500 23px system-ui"; g.textAlign = "center";
     const lines = [], words = p.text.slice(0, n).split(" "); let line = "";
     for (const w of words) { const t = line ? line + " " + w : w; if (g.measureText(t).width > 860 && line) { lines.push(line); line = w; } else line = t; }
     if (line) lines.push(line);
-    const show = lines.slice(-3), y0 = MEM_H - BAR - 18 - (show.length - 1) * 30;
+    const show = lines.slice(-4), y0 = MEM_H - BAR - 18 - (show.length - 1) * 30;
     show.forEach((l, i) => {
       g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,.85)"; g.strokeText(l, MEM_W / 2, y0 + i * 30);
       g.fillStyle = "#fffbea"; g.fillText(l, MEM_W / 2, y0 + i * 30);
@@ -114,24 +114,43 @@ function drawMemory(g, p, mt, full) {
   g.fillText(full ? "▶ Espace : revenir au musée" : "Espace : accélérer", MEM_W - 28, MEM_H - 17);
 }
 
-/* ---------- Voix off (synthèse vocale du navigateur, en français) ---------- */
+/* ---------- Narrateur (synthèse vocale du navigateur, en français) ---------- */
+// Pour une voix la moins « robot » possible : on classe les voix françaises disponibles et on prend la plus naturelle
+// (voix neuronales d'Edge, voix Google, voix Premium d'Apple, puis seulement les voix système), et on lit phrase par phrase.
 const Voice = {
-  speaking: false, until: 0,
+  speaking: false, until: 0, gen: 0,
+  score(v) {
+    const n = v.name || "";
+    return (/natural|neural|online/i.test(n) ? 100 : 0) + (/google/i.test(n) ? 80 : 0) + (/premium|enhanced|siri/i.test(n) ? 70 : 0)
+      + (/am[ée]lie|thomas|audrey|aur[ée]lie|marie|denise|henri|vivienne|eloise|remy/i.test(n) ? 15 : 0)
+      + (/^fr[-_]fr/i.test(v.lang || "") ? 10 : 0) + (v.localService === false ? 5 : 0);
+  },
+  pick() {
+    const list = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^fr/i.test(v.lang || ""));
+    return list.sort((a, b) => this.score(b) - this.score(a))[0] || null;   // pas de voix française : on se tait
+  },
+  // Ce qui se lit mal à voix haute
+  clean(s) { return s.replace(/°C/g, " degrés").replace(/km\/h/g, " kilomètres-heure").replace(/[«»"]/g, "").replace(/\s+/g, " ").trim(); },
   say(text, now) {
     this.stop();
     const S = window.speechSynthesis;
-    if (!S || !Sound.on) return;
+    if (!S || !Sound.on || !PR.voice) return;
+    const v = this.pick(); if (!v) return;
+    const parts = (text.match(/[^.!?…]+(?:[.!?…]+[»"]?|$)/g) || [text]).map(s => this.clean(s)).filter(Boolean);
+    const gen = ++this.gen;
     try {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "fr-FR"; u.rate = 1.02; u.pitch = 0.95; u.volume = 0.9;
-      const v = S.getVoices().filter(v => v.lang && v.lang.startsWith("fr"));
-      if (v.length) u.voice = v.find(x => /Denise|Henri|Thomas|Paul|Google/i.test(x.name)) || v[0];
-      u.onend = u.onerror = () => { this.speaking = false; };
-      this.speaking = true; this.until = now + text.length / 11 + 2;   // garde-fou si la fin n'est jamais signalée
-      S.speak(u);
+      this.speaking = true; this.until = now + text.length / 11 + parts.length * 0.5 + 3;   // garde-fou si la fin n'est jamais signalée
+      parts.forEach((s, i) => {
+        const u = new SpeechSynthesisUtterance(s);
+        u.voice = v; u.lang = v.lang; u.volume = 1; u.pitch = 1;
+        u.rate = v.localService ? 0.93 : 0.97;      // les voix système, plus raides, gagnent à être un peu ralenties
+        u.onerror = () => { if (gen === this.gen) this.speaking = false; };
+        if (i === parts.length - 1) u.onend = () => { if (gen === this.gen) this.speaking = false; };
+        S.speak(u);
+      });
     } catch (e) { this.speaking = false; }
   },
-  stop() { this.speaking = false; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* rien */ } },
+  stop() { this.gen++; this.speaking = false; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* rien */ } },
 };
 function filmFx(g) {
   const vg = g.createRadialGradient(512, 288, 200, 512, 288, 640);
@@ -147,8 +166,10 @@ const Cinema = {
   active: false, p: null, t: 0, done: null, outroAt: 0, use3D: false, built: false, audio: null,
 
   textEnd() { return CURT + LEAD + 0.8 + this.p.text.length / CPS; },
+  // Fin du film : le temps de lire le texte (environ 16 caractères par seconde), et au moins une pause après la frappe
+  holdEnd() { return Math.max(this.textEnd() + HOLD, CURT + LEAD + 0.8 + this.p.text.length / 16 + 1.5); },
   start(p, done) {
-    this.p = p; this.done = done; this.t = 0; this.outroAt = 0; this.active = true; this.spoke = false; Voice.stop();
+    this.p = p; this.done = done; this.t = 0; this.outroAt = 0; this.active = true; this.spoke = false; this.skipped = false; Voice.stop();
     this.use3D = !!window.THREE && this.build();
     document.getElementById("live").textContent = `Souvenir : ${p.year}, ${p.title}. ${p.text}`;
     if (this.use3D) {
@@ -164,6 +185,7 @@ const Cinema = {
   },
   skip() {
     if (!this.active || this.outroAt) return;
+    this.skipped = true;
     const film = CURT + LEAD;
     if (this.t < film) this.t = film;
     else if (this.t < this.textEnd()) this.t = this.textEnd();
@@ -171,6 +193,7 @@ const Cinema = {
   },
   finish() {
     this.active = false; this.stopAudio(); Voice.stop();
+    if (this.skipped) PR.st.skips++; else PR.st.films++;
     if (this.canvas) this.canvas.style.display = "none";
     document.getElementById("cinema2d").style.display = "none";
     document.getElementById("flash").style.opacity = 0;
@@ -180,8 +203,10 @@ const Cinema = {
     if (!this.active) return;
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.t += dt;
     const p = this.p, t = this.t, endText = this.textEnd();
-    if (!this.outroAt && t > endText + HOLD && (!Voice.speaking || t > Voice.until)) this.outroAt = t;
+    if (!this.outroAt && t > this.holdEnd() && (!Voice.speaking || t > Voice.until)) this.outroAt = t;
     if (!this.spoke && t - CURT >= LEAD) { this.spoke = true; Voice.say(`${p.year}. ${p.title}. ${p.text}`, t); }
+    // Le projecteur se fait plus discret pendant que le narrateur parle
+    if (this.audio && this.ducked !== Voice.speaking && Sound.ctx) { this.ducked = Voice.speaking; this.audio.out.gain.setTargetAtTime(Voice.speaking ? 0.4 : 1, Sound.ctx.currentTime, 0.3); }
     // Film sur l'écran
     // Film redessiné à 30 images/s (comme une pellicule) pour économiser le processeur
     const ft = t - CURT;
@@ -332,7 +357,7 @@ const Cinema = {
   /* ---------- Ambiance sonore : cliquetis du projecteur + nappe ---------- */
   startAudio() {
     const a = Sound.get(); if (!a) return;
-    const out = a.createGain(); out.gain.value = 0; out.connect(a.destination);
+    const out = a.createGain(); out.gain.value = 0; out.connect(Sound.master); this.ducked = false;
     out.gain.linearRampToValueAtTime(1, a.currentTime + 1.5);
     const buf = a.createBuffer(1, a.sampleRate, a.sampleRate), ch = buf.getChannelData(0);
     for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;

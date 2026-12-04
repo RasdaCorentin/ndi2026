@@ -16,6 +16,7 @@ charger Phaser, Three.js et la police.
 - Clic sur un tableau déjà restauré : sa fiche (photo nette, histoire, crédits, bouton pour revoir le film).
 - `Espace` : accélérer ou passer le film ; `M` : couper le son et la voix off.
 - Bouton « Version texte » : tout le contenu du musée, sans jeu.
+- Après la cinématique du portail, le jeu redirige vers l'adresse configurée par `PORTAL_REDIRECT_URL` dans `endings.js`.
 
 ## Le musée
 

@@ -11,7 +11,8 @@
   :root { --bg:#0d0b11; --panel:#14121e; --gold:#e8c170; --gold2:#a67c2e; --txt:#ece4d4; --mut:#a59fb8; --neon:#67e8f9; }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--txt); font-family:VT323, ui-monospace, monospace; font-size:20px; }
-  #game-wrap { position:fixed; inset:0; background:#000; }
+  #game-wrap { position:fixed; inset:0; background:#000; overflow:hidden; }
+  #game-wrap canvas { display:block; margin:0 !important; }
   #game-wrap canvas { image-rendering:pixelated; image-rendering:crisp-edges; }
   .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   .panel { background:rgba(12,10,20,.88); border:2px solid var(--gold2); box-shadow:0 0 0 2px #000, inset 0 0 0 1px #3a2f1a; }
@@ -25,7 +26,84 @@
   #roomname { top:12px; left:50%; transform:translateX(-50%); text-align:center; padding:4px 16px; line-height:1.05; transition:border-color .4s; }
   #roomname h1 { margin:0; font-size:1.25rem; font-weight:400; color:var(--gold); letter-spacing:.04em; }
   #roomname span { font-size:.85rem; color:var(--mut); }
-  #minimap { top:56px; right:12px; width:152px; height:132px; image-rendering:pixelated; }
+  #minimap { top:56px; right:12px; width:152px; height:168px; image-rendering:pixelated; }
+  #quests { top:78px; left:12px; padding:4px 10px; font-size:.85rem; color:#f5deb3; display:none; max-width:360px; line-height:1.25; }
+  #label.ghost { background:rgba(8,24,44,.9); color:#cffafe; border-color:#67e8f9; }
+  #toast.quest { border-color:var(--gold); color:#fde68a; box-shadow:0 0 0 2px #000, 0 0 18px rgba(232,193,112,.35); }
+  #trace { position:fixed; left:50%; bottom:150px; transform:translateX(-50%); z-index:8; display:flex; gap:12px; font-size:2.2rem; color:#cffafe; text-shadow:0 0 12px #67e8f9; opacity:0; transition:opacity .3s; pointer-events:none; }
+  #trace.on { opacity:1; }
+  #dreamvig { position:fixed; inset:0; z-index:4; pointer-events:none; opacity:0; transition:opacity .8s; background:radial-gradient(ellipse at center, rgba(0,0,0,0) 40%, rgba(2,4,16,.9) 100%); }
+  #dreamhint { top:12px; left:50%; transform:translateX(-50%); padding:4px 14px; color:#cffafe; border-color:#67e8f9; display:none; font-size:.95rem; white-space:nowrap; }
+  body.dreaming #dreamvig { opacity:1; }
+  body.dreaming #dreamhint { display:block; }
+  body.dreaming #roomname, body.dreaming #hint { display:none; }
+
+  /* Dialogues */
+  #dialog { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:12; width:min(780px,94vw); display:none; gap:14px; padding:12px 16px; align-items:flex-start; cursor:pointer; }
+  #dialog.open { display:flex; }
+  #dialog.panel { background:rgba(12,10,20,.97); }
+  body.talking #hint, body.talking #trace { display:none; }
+  #dlg-face { width:72px; height:108px; image-rendering:pixelated; background:radial-gradient(#2a2438,#0b0a12); border:2px solid #3a2f1a; flex:none; }
+  #dlg-face.ghost { filter:drop-shadow(0 0 6px #67e8f9); background:radial-gradient(#12324a,#050818); }
+  .dlg-body { flex:1; min-width:0; }
+  #dlg-name { color:var(--gold); font-size:1.3rem; line-height:1; }
+  #dlg-name small { color:var(--mut); font-size:.85rem; margin-left:6px; }
+  #dlg-text { margin:6px 0 0; font-size:1.25rem; line-height:1.15; min-height:3.4em; }
+  #dlg-next { text-align:right; color:var(--gold); animation:pulse 1s infinite; font-size:.9rem; }
+  #dlg-choices { display:flex; flex-direction:column; gap:6px; margin-top:4px; }
+  #dlg-choices .btn { text-align:left; }
+
+  /* Succès */
+  #achtoast { position:fixed; top:236px; right:12px; z-index:31; display:flex; gap:10px; align-items:center; padding:8px 14px; transform:translateX(130%); transition:transform .45s cubic-bezier(.2,.9,.3,1.2); max-width:380px; background:rgba(20,16,8,.96); border:2px solid var(--gold); box-shadow:0 0 0 2px #000, 0 0 22px rgba(232,193,112,.45); pointer-events:none; }
+  #achtoast.show { transform:none; }
+  #achtoast .ai { font-size:2.2rem; }
+  #achtoast small { display:block; color:var(--mut); font-size:.8rem; }
+  #achtoast b { display:block; color:var(--gold); font-weight:400; font-size:1.2rem; line-height:1; }
+  #achtoast em { font-style:normal; font-size:.85rem; color:#d8d0c0; line-height:1.1; display:block; }
+  #achs .card { max-width:1000px; }
+  #ach-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:8px; margin-top:12px; }
+  .ach { display:flex; gap:10px; align-items:center; padding:6px 8px; background:#14121e; border:1px solid #2a2438; opacity:.55; }
+  .ach.got { opacity:1; border-color:var(--gold2); background:#1c1710; }
+  .ach .ai { font-size:1.6rem; width:2.1rem; text-align:center; filter:grayscale(1); flex:none; }
+  .ach.got .ai { filter:none; }
+  .ach b { display:block; font-weight:400; color:var(--txt); line-height:1.05; }
+  .ach.got b { color:var(--gold); }
+  .ach em { font-style:normal; font-size:.82rem; color:var(--mut); line-height:1.1; display:block; }
+  .ends { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .end { padding:2px 10px; border:1px dashed #4a3f62; color:var(--mut); }
+  .end.on { border:1px solid var(--gold); color:var(--gold); }
+
+  /* Fins */
+  #ending { position:fixed; inset:0; z-index:26; display:none; background:#04030a; }
+  #ending.open { display:block; }
+  #ending.clear { background:transparent; }
+  #end-cv { position:absolute; inset:0; width:100%; height:100%; }
+  #end-text { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(900px,90vw); text-align:center; }
+  #end-text p { font-size:clamp(1.3rem,2.6vw,2.2rem); color:#f5ecd6; margin:.35em 0; opacity:0; transform:translateY(8px); transition:opacity 1s, transform 1s; text-shadow:0 2px 12px #000, 0 0 2px #000; }
+  #end-text p.on { opacity:1; transform:none; }
+  #end-text.small p { font-size:clamp(1rem,1.8vw,1.4rem); color:var(--mut); }
+  #end-text.low { top:78%; }
+  #end-text.veil { padding:10px 28px; background:radial-gradient(ellipse at center, rgba(4,3,10,.9) 30%, rgba(4,3,10,0) 72%); }
+  #end-text.epi p:first-child { color:var(--gold); font-size:clamp(1.7rem,3.2vw,2.8rem); letter-spacing:.06em; }
+  #ending.clear #end-text { top:auto; bottom:12%; transform:translateX(-50%); padding:18px 24px; background:radial-gradient(ellipse at center, rgba(4,3,10,.82), rgba(4,3,10,0) 72%); }
+  #end-text.credits { top:0; bottom:0; height:100%; transform:translateX(-50%); overflow:hidden; }
+  .roll { position:absolute; left:0; right:0; top:100%; transition:transform 16s linear; }
+  .roll.go { transform:translateY(calc(-100% - 100vh)); }
+  .roll h3 { font-size:3.6rem; color:var(--gold); font-weight:400; margin:0; letter-spacing:.08em; }
+  .roll p { opacity:1 !important; transform:none !important; font-size:clamp(1rem,1.8vw,1.4rem) !important; }
+  .roll .gold { color:var(--gold) !important; }
+  #end-btns { position:absolute; left:50%; bottom:8%; transform:translateX(-50%); display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  #ending.clear #end-btns { bottom:4%; }
+  #end-input { position:absolute; left:50%; top:66%; transform:translateX(-50%); width:min(760px,92vw); text-align:center; }
+  #end-input .term { display:flex; gap:8px; align-items:center; text-align:left; }
+  #end-input small { color:var(--mut); display:block; margin-top:6px; }
+  #end-wish { flex:1; min-width:0; background:transparent; border:0; outline:0; color:#7ee787; font:inherit; font-size:1.3rem; }
+  #end-skip { position:absolute; right:14px; bottom:10px; color:#5b5470; font-size:.85rem; }
+  body.in-ending .hud, body.in-ending .tools, body.in-ending #prompt, body.in-ending #label, body.in-ending #toast, body.in-ending #touch, body.in-ending #dialog { display:none !important; }
+  #fi-emoji { display:none; align-items:center; justify-content:center; font-size:8rem; min-height:300px; background:radial-gradient(#2a2438,#0b0a10); }
+  #textmode .num { color:var(--mut); font-size:.85em; font-family:VT323, monospace; }
+  #textmode .page { border-left:3px solid var(--gold); padding:4px 12px; margin:8px 0; background:#1a1610; }
+  #textmode .page p { margin:4px 0 0; }
   #hint { bottom:12px; left:12px; padding:4px 10px; font-size:.85rem; color:var(--mut); line-height:1.3; }
   kbd { font-family:inherit; background:#2a2438; border:1px solid #4a3f62; border-bottom-width:2px; padding:0 5px; color:var(--txt); }
   #prompt { position:fixed; z-index:6; left:50%; bottom:22px; transform:translateX(-50%); display:none; font:inherit; font-size:1.05rem; color:#1a1208; background:var(--gold); border:2px solid #000; box-shadow:0 0 0 2px var(--gold2), 0 0 18px rgba(232,193,112,.5); padding:4px 16px; cursor:pointer; }
@@ -41,7 +119,7 @@
   .btn.primary { background:var(--gold); color:#1a1208; border-color:#000; box-shadow:0 0 0 2px var(--gold2); }
   .btn.primary:hover { background:#f5d48a; }
   :focus-visible { outline:3px solid var(--neon); outline-offset:2px; }
-  body.in-cinema .hud, body.in-cinema .tools, body.in-cinema #prompt, body.in-cinema #label, body.in-cinema #toast, body.in-cinema #touch { display:none !important; }
+  body.in-cinema .hud, body.in-cinema .tools, body.in-cinema #prompt, body.in-cinema #label, body.in-cinema #toast, body.in-cinema #touch, body.in-cinema #trace { display:none !important; }
 
   /* Commandes tactiles */
   #touch { position:fixed; inset:auto 0 60px 0; z-index:6; display:none; justify-content:space-between; align-items:flex-end; padding:0 14px; pointer-events:none; }
@@ -116,7 +194,8 @@
     #progress { min-width:0; top:6px; left:6px; padding:4px 8px; }
     #roomname { top:auto; bottom:6px; } #roomname span { display:none; }
     #hint { display:none; } .modes { grid-template-columns:1fr; }
-    .tools { top:6px; right:6px; } #toast { bottom:120px; } #minimap { top:48px; right:6px; width:114px; height:99px; }
+    .tools { top:6px; right:6px; } #toast { bottom:120px; } #minimap { top:48px; right:6px; width:114px; height:126px; }
+    #quests { top:54px; left:6px; max-width:60vw; } #achtoast { top:180px; } #dlg-face { width:48px; height:72px; }
   }
   @media (prefers-reduced-motion:reduce) { .glitch, #black span, .caret { animation:none; } }
 </style>
@@ -124,24 +203,37 @@
 <body>
 <div id="game-wrap" aria-label="Le musée vu de dessus. Pour tout le contenu sans jeu, utilisez le bouton Version texte."></div>
 
+<div id="dreamvig" aria-hidden="true"></div>
 <div id="progress" class="hud panel">Souvenirs restaurés : <b id="count">0 / 0</b><div class="bar"><i id="barfill"></i></div><div id="lost"></div></div>
+<div id="quests" class="hud panel" aria-live="polite"></div>
 <div id="roomname" class="hud panel"><h1 id="rn-title">Entrée du musée</h1><span id="rn-sub"></span></div>
-<canvas id="minimap" class="hud panel" width="152" height="132" aria-hidden="true"></canvas>
-<div id="hint" class="hud panel"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches : marcher · <kbd>Maj</kbd> courir<br><kbd>E</kbd> devant un tableau : y entrer · clic sur un tableau restauré : sa fiche</div>
+<div id="dreamhint" class="hud panel">Les yeux fermés · les touches de marche dessinent · <kbd>F</kbd> ou <kbd>Échap</kbd> : rouvrir les yeux</div>
+<canvas id="minimap" class="hud panel" width="152" height="168" aria-hidden="true"></canvas>
+<div id="hint" class="hud panel"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches : marcher · <kbd>Maj</kbd> courir<span id="hint-eyes"> · <kbd>F</kbd> fermer les yeux</span><br><kbd>E</kbd> devant un tableau : y entrer · devant quelqu'un : lui parler · clic sur un tableau restauré : sa fiche</div>
 <button id="prompt" type="button"></button>
 <div id="label" class="panel" aria-hidden="true"></div>
 <div id="toast" class="panel" aria-hidden="true"></div>
+<div id="trace" aria-hidden="true"></div>
+<div id="achtoast" aria-hidden="true"></div>
 <div id="live" class="sr-only" aria-live="polite"></div>
 
 <div class="tools">
-  <button class="btn" id="btn-sound" type="button" aria-pressed="true" title="Son et voix off (touche M)">Son : oui</button>
+  <button class="btn" id="btn-ach" type="button" title="Succès et fins découvertes">🏆 0</button>
+  <button class="btn" id="btn-sound" type="button" aria-pressed="true" title="Tous les sons (touche M)">Son : oui</button>
+  <button class="btn" id="btn-voice" type="button" aria-pressed="true" title="Voix du narrateur dans les films (touche V)">Voix : oui</button>
   <button class="btn" id="btn-text" type="button" title="Tout le contenu du musée, sans jeu">Version texte</button>
+  <button class="btn" id="btn-full" type="button" aria-pressed="false" title="Plein écran" aria-label="Plein écran">⛶</button>
   <button class="btn" id="btn-reset" type="button" title="Recommencer la visite" aria-label="Recommencer la visite">⟲</button>
+</div>
+
+<div id="dialog" class="panel" role="dialog" aria-live="polite" aria-label="Conversation">
+  <canvas id="dlg-face" width="64" height="96" aria-hidden="true"></canvas>
+  <div class="dlg-body"><div id="dlg-name"></div><p id="dlg-text"></p><div id="dlg-choices"></div><div id="dlg-next">▼ E</div></div>
 </div>
 
 <div id="touch" aria-hidden="true">
   <div class="pad"><span></span><button data-touch="up">▲</button><span></span><button data-touch="left">◀</button><span></span><button data-touch="right">▶</button><span></span><button data-touch="down">▼</button><span></span></div>
-  <button class="act" data-touch="act">E</button>
+  <div style="display:flex;flex-direction:column;gap:10px;align-items:center"><button class="act" id="touch-eye" data-touch="eye" style="display:none;width:56px;height:56px">👁</button><button class="act" data-touch="act">E</button></div>
 </div>
 
 <canvas id="cinema3d" aria-hidden="true"></canvas>
@@ -163,7 +255,7 @@
         <button class="btn" id="btn-calme" type="button">🌿 Visite tranquille<small>Les tableaux s'abîment mais ne disparaissent jamais.</small></button>
       </div>
       <div class="row" style="margin-top:4px"><button class="btn" id="btn-resume" type="button">▶ Reprendre ma visite</button></div>
-      <div class="keys"><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> marcher</span><span><kbd>E</kbd> entrer dans un tableau</span><span>clic : fiche d'un tableau restauré</span><span><kbd>Espace</kbd> passer le film</span><span><kbd>M</kbd> son</span></div>
+      <div class="keys"><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> marcher</span><span><kbd>E</kbd> entrer dans un tableau</span><span>clic : fiche d'un tableau restauré</span><span><kbd>Espace</kbd> passer le film</span><span><kbd>M</kbd> son</span><span><kbd>V</kbd> voix du narrateur</span></div>
       <p class="credit">Nuit de l'Info 2026, 20e édition. Graphismes : DungeonTileset II de 0x72 et Zelda-like tilesets d'ArMM1998 (CC0). Photos : Wikimedia Commons (auteurs et licences sur chaque fiche). Résumés : Wikipédia (CC BY-SA). Tout le contenu existe en version texte.</p>
     </div>
   </div>
@@ -174,7 +266,7 @@
     <button class="btn primary" id="fi-replay" type="button">▶ Revoir la cinématique</button>
     <div class="fi-head"><div id="fi-room"></div></div>
     <div class="fi-grid">
-      <figure class="fi-photo"><img id="fi-img" alt=""><figcaption id="fi-credit"></figcaption></figure>
+      <figure class="fi-photo"><img id="fi-img" alt=""><div id="fi-emoji" aria-hidden="true"></div><figcaption id="fi-credit"></figcaption></figure>
       <div>
         <div id="fi-year"></div>
         <h2 id="fi-title"></h2>
@@ -209,6 +301,29 @@
   </div>
 </div>
 
+<div id="achs" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ach-title">
+  <div class="card panel">
+    <h2 id="ach-title">Succès</h2>
+    <p id="ach-count"></p>
+    <div class="bar"><i id="ach-bar"></i></div>
+    <div class="label-small">Fins découvertes</div>
+    <div class="ends" id="ach-ends"></div>
+    <div id="ach-grid"></div>
+    <div class="row"><button class="btn primary" id="ach-close" type="button">Fermer</button></div>
+  </div>
+</div>
+
+<div id="ending" aria-live="polite">
+  <canvas id="end-cv" aria-hidden="true"></canvas>
+  <div id="end-text"></div>
+  <div id="end-input" hidden>
+    <div class="term"><span class="ps">IA obscure &gt;</span><input id="end-wish" maxlength="110" autocomplete="off" spellcheck="false" placeholder="votre souvenir de 2046…" aria-label="Votre souvenir du futur"><button class="btn primary" id="end-ok" type="button">Entrée</button></div>
+    <small>Écrivez le souvenir que vous voulez voir accroché ici en 2046. Il deviendra le centième tableau.</small>
+  </div>
+  <div id="end-btns"></div>
+  <div id="end-skip">Espace : accélérer · Échap : passer</div>
+</div>
+
 <noscript><div style="position:fixed;inset:0;z-index:99;background:#0d0b11;padding:24px">Ce musée interactif nécessite JavaScript.</div></noscript>
 
 <!-- Three.js pour la salle de cinéma 3D (sinon projection 2D) -->
@@ -224,8 +339,12 @@
 <script src="assets.js"></script>
 <script src="common.js"></script>
 <script src="map.js"></script>
+<script src="sprites.js"></script>
+<script src="lore.js"></script>
+<script src="achievements.js"></script>
 <script src="cinema3d.js"></script>
 <script src="game.js"></script>
+<script src="endings.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>
