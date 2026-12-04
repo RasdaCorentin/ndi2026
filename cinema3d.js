@@ -209,7 +209,7 @@ const Cinema = {
     try {
       const T3 = window.THREE;
       this.canvas = document.getElementById("cinema3d");
-      const R = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: true });
+      const R = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: "high-performance" });
       R.setPixelRatio(1);
       const S = this.scene = new T3.Scene();
       S.background = new T3.Color(0x07040a); S.fog = new T3.Fog(0x07040a, 12, 36);
@@ -270,9 +270,12 @@ const Cinema = {
       add(new T3.BoxGeometry(0.9, 0.6, 1), std(0x111111), projPos.x, projPos.y, projPos.z + 0.3);
       add(new T3.SphereGeometry(0.16, 12, 10), new T3.MeshBasicMaterial({ color: 0xfff1c1 }), projPos.x, projPos.y, projPos.z - 0.2);
       const L = projPos.distanceTo(screenPos);
-      const bg = new T3.ConeGeometry(6, L, 40, 1, true); bg.translate(0, -L / 2, 0); bg.rotateX(-Math.PI / 2);
-      this.beam = new T3.Mesh(bg, new T3.MeshBasicMaterial({ color: 0xfff1c1, transparent: true, opacity: 0.07, blending: T3.AdditiveBlending, depthWrite: false, side: T3.DoubleSide }));
-      this.beam.position.copy(projPos); this.beam.lookAt(screenPos); S.add(this.beam);
+      // Faisceau : pyramide du projecteur jusqu'aux bords exacts de l'écran (vue de l'extérieur, sans disque sombre)
+      const sw = 6, sh = 3.375, bg = new T3.BufferGeometry();
+      bg.setAttribute("position", new T3.Float32BufferAttribute([projPos.x, projPos.y, projPos.z, -sw, screenPos.y - sh, screenPos.z, sw, screenPos.y - sh, screenPos.z, sw, screenPos.y + sh, screenPos.z, -sw, screenPos.y + sh, screenPos.z], 3));
+      bg.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1]);
+      this.beam = new T3.Mesh(bg, new T3.MeshBasicMaterial({ color: 0xfff1c1, transparent: true, opacity: 0.07, blending: T3.AdditiveBlending, depthWrite: false, side: T3.DoubleSide, fog: false }));
+      S.add(this.beam);
       const dir = screenPos.clone().sub(projPos).normalize(), p1 = new T3.Vector3(1, 0, 0), p2 = dir.clone().cross(p1).normalize();
       const N = 500, arr = new Float32Array(N * 3); this.dust0 = [];
       for (let i = 0; i < N; i++) {
@@ -298,7 +301,8 @@ const Cinema = {
     }
   },
   resize() {
-    this.renderer.setSize(innerWidth, innerHeight, false);
+    const k = Math.min(1, 720 / innerHeight);              // rendu plafonné à 720p, agrandi par le navigateur
+    this.renderer.setSize(Math.round(innerWidth * k), Math.round(innerHeight * k), false);
     this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
   },
   render3D(t, o) {
@@ -354,3 +358,5 @@ const Cinema = {
     this.audio = null;
   },
 };
+// Les voix de synthèse se chargent en arrière-plan : on les demande dès le départ
+try { if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); } } catch (e) { /* rien */ }
