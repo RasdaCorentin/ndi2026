@@ -40,6 +40,7 @@ uniform vec2 uRes;
 uniform float uTime;
 uniform float uDream;
 uniform float uMotion;
+uniform float uBlur;
 varying vec2 outTexCoord;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 vec3 bright(vec2 uv) {
@@ -51,6 +52,14 @@ void main() {
   uv.x += sin(uv.y * 22.0 + uTime * 1.7) * 0.0022 * uDream * uMotion;
   vec3 c = texture2D(uMainSampler, uv).rgb;
   vec2 px = 1.0 / uRes;
+  if (uBlur > 0.0) {   // vue floue du réveil (bien moins cher qu'un flou CSS sur toute la page)
+    vec2 r = px * (0.6 + 2.2 * uBlur);
+    vec3 s = texture2D(uMainSampler, uv + vec2(r.x, 0.0)).rgb + texture2D(uMainSampler, uv - vec2(r.x, 0.0)).rgb
+           + texture2D(uMainSampler, uv + vec2(0.0, r.y)).rgb + texture2D(uMainSampler, uv - vec2(0.0, r.y)).rgb
+           + texture2D(uMainSampler, uv + r).rgb + texture2D(uMainSampler, uv - r).rgb
+           + texture2D(uMainSampler, uv + vec2(r.x, -r.y)).rgb + texture2D(uMainSampler, uv + vec2(-r.x, r.y)).rgb;
+    c = mix(c, (c + s) / 9.0, min(1.0, uBlur * 1.6));
+  }
   vec3 b = bright(uv + vec2(2.0, 0.0) * px) + bright(uv - vec2(2.0, 0.0) * px) + bright(uv + vec2(0.0, 2.0) * px) + bright(uv - vec2(0.0, 2.0) * px);
   b += 0.7 * (bright(uv + vec2(3.0, 3.0) * px) + bright(uv - vec2(3.0, 3.0) * px) + bright(uv + vec2(3.0, -3.0) * px) + bright(uv - vec2(3.0, -3.0) * px));
   b += 0.45 * (bright(uv + vec2(6.0, 0.0) * px) + bright(uv - vec2(6.0, 0.0) * px) + bright(uv + vec2(0.0, 6.0) * px) + bright(uv - vec2(0.0, 6.0) * px));
@@ -67,10 +76,11 @@ void main() {
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
 class AmbiancePipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline {
-  constructor(game) { super({ game, name: "MuseeAmbiance", fragShader: AMBIANCE_FS }); this.dream = 0; }
+  constructor(game) { super({ game, name: "MuseeAmbiance", fragShader: AMBIANCE_FS }); this.dream = 0; this.blur = 0; }
   onPreRender() {
     this.set1f("uTime", this.game.loop.time / 1000);
     this.set1f("uDream", this.dream);
+    this.set1f("uBlur", this.blur);
     this.set1f("uMotion", REDUCED ? 0 : 1);
     this.set2f("uRes", this.renderer.width, this.renderer.height);
   }
@@ -190,8 +200,9 @@ class MuseumScene extends Phaser.Scene {
 
     this.buildDream();
 
-    /* Poussière dorée, étincelles du réveil */
-    if (!REDUCED) this.add.particles(0, 0, "px", { x: { min: -200, max: 2400 }, y: { min: -200, max: 1400 }, lifespan: { min: 4000, max: 9000 }, speedX: { min: -4, max: 4 }, speedY: { min: -4, max: 3 }, alpha: { start: 0.4, end: 0 }, scale: 0.5, frequency: 90, tint: 0xfff0c8, blendMode: "ADD" }).setScrollFactor(0).setDepth(6000);
+    /* Poussière dorée (seulement dans l'écran : avant, 97 % des grains naissaient hors champ), étincelles du réveil */
+    const dd = Game.dims();
+    if (!REDUCED) this.dust = this.add.particles(0, 0, "px", { x: { min: 0, max: dd.w + 60 }, y: { min: 0, max: dd.h + 40 }, lifespan: { min: 4000, max: 9000 }, speedX: { min: -4, max: 4 }, speedY: { min: -4, max: 3 }, alpha: { start: 0.4, end: 0 }, scale: 0.5, frequency: 550, tint: 0xfff0c8, blendMode: "ADD" }).setScrollFactor(0).setDepth(6000);
     this.sparks = this.add.particles(0, 0, "px", { speed: { min: 20, max: 110 }, lifespan: { min: 700, max: 1500 }, gravityY: 40, scale: { start: 1, end: 0 }, tint: [0xfacc15, 0xfff3c4, 0xffffff], blendMode: "ADD", emitting: false }).setDepth(6001);
     this.tpSparks = this.add.particles(0, 0, "px", { speed: { min: 30, max: 140 }, lifespan: { min: 400, max: 1000 }, scale: { start: 1.2, end: 0 }, tint: [0x67e8f9, 0xa5f3fc, 0xffffff], blendMode: "ADD", emitting: false }).setDepth(6001);
 
@@ -489,11 +500,40 @@ class MuseumScene extends Phaser.Scene {
   }
 
   // Collision : petite boîte aux pieds du joueur contre les murs et les obstacles
-  blocked(x, y) {
+  blocked(x, y) {                               // appelé jusqu'à 15 fois par image : aucune allocation
     const x0 = x - 5, x1 = x + 5, y0 = y - 6, y1 = y - 1;
-    for (const [cx, cy] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) if (!isFloor(Math.floor(cx / TS), Math.floor(cy / TS))) return true;
-    for (const s of SOLIDS) if (!s.off && x1 > s.x0 && x0 < s.x1 && y1 > s.y0 && y0 < s.y1) return true;
+    const tx0 = Math.floor(x0 / TS), tx1 = Math.floor(x1 / TS), ty0 = Math.floor(y0 / TS), ty1 = Math.floor(y1 / TS);
+    if (!isFloor(tx0, ty0) || !isFloor(tx1, ty0) || !isFloor(tx0, ty1) || !isFloor(tx1, ty1)) return true;
+    for (let i = 0; i < SOLIDS.length; i++) { const s = SOLIDS[i]; if (!s.off && x1 > s.x0 && x0 < s.x1 && y1 > s.y0 && y0 < s.y1) return true; }
     return false;
+  }
+  // Culling : Phaser dessine tous les objets de la scène, même hors de l'écran. On écarte ceux qui sont loin de la caméra
+  // (filtre de caméra, indépendant de la visibilité réglée par le jeu). Le musée compte environ 470 objets ; à l'écran, une centaine.
+  cull() {
+    const cam = this.cameras.main, v = cam.worldView, z = cam.zoom, c = this._cv || (this._cv = { x: 1e9, y: 1e9, z: 0, n: 0 });
+    const n = this.children.list.length;
+    if (Math.abs(c.x - v.x) < 12 && Math.abs(c.y - v.y) < 12 && c.z === z && c.n === n) return;
+    c.x = v.x; c.y = v.y; c.z = z; c.n = n;
+    const m = 56 / z, x0 = v.x - m, y0 = v.y - m, x1 = v.right + m, y1 = v.bottom + m, id = cam.id, list = this.children.list;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      if (o.scrollFactorX !== 1 || o === this.mapImg || o.displayWidth === undefined || o.type === "ParticleEmitter" || o.type === "Container") continue;
+      const w = o.displayWidth, h = o.displayHeight, L = o.x - o.originX * w, T = o.y - o.originY * h;
+      const f = (L > x1 || L + w < x0 || T > y1 || T + h < y0) ? (o.cameraFilter | id) : (o.cameraFilter & ~id);
+      if (f !== o.cameraFilter) o.cameraFilter = f;
+    }
+  }
+  // Qualité automatique : si l'ordinateur n'arrive pas à suivre (moins de 45 images/s pendant 3 s), on retire les effets
+  // les plus coûteux, un par un : d'abord le shader d'ambiance, puis les particules décoratives.
+  watchFps() {
+    const now = performance.now(), delta = now - (this._lt || now); this._lt = now;
+    if (!delta || delta > 250 || G.state !== "explore") { this.slowT = 0; return; }
+    this.fpsAvg = this.fpsAvg ? this.fpsAvg * 0.95 + delta * 0.05 : delta;
+    this.slowT = this.fpsAvg > 22 ? (this.slowT || 0) + delta / 1000 : 0;
+    if (this.slowT < 3) return;
+    this.slowT = 0; this.fpsAvg = 0;
+    if (this.fx) { this.cameras.main.resetPostPipeline(); this.fx = null; console.info("Qualité auto : shader d'ambiance désactivé"); }
+    else if (this.dust) { this.dust.stop(); this.dust = null; console.info("Qualité auto : poussière désactivée"); }
   }
   // Sol sous les pieds, pour le bruit des pas : tapis, pierre, ou pierre qui résonne (Salle 0)
   surfaceAt(x, y) {
@@ -659,6 +699,8 @@ class MuseumScene extends Phaser.Scene {
     if (np && np.glitch <= 0) np._crk = false;
     // Shader : les yeux fermés, l'image passe au bleu et ondule
     if (this.fx) this.fx.dream = this.eyes >= 0.5 ? Math.min(1, (this.eyes - 0.5) * 2.2) : 0;
+    this.cull();
+    this.watchFps();
     for (const p of this.pads) p.glow.setAlpha(p.on ? 0.22 + 0.08 * Math.sin(time / 260 + p.x) : 0);
     this.orb.setScale(0.9 + 0.08 * Math.sin(time / 400)); this.orbCore.setAlpha(0.7 + 0.3 * Math.sin(time / 230));
     if (PR.wish) this.easelGlow.setAlpha(0.22 + 0.06 * Math.sin(time / 500));
@@ -728,7 +770,7 @@ const Game = {
     try { await Promise.race([document.fonts.load("12px VT323"), new Promise(r => setTimeout(r, 1500))]); } catch (e) { /* police indisponible */ }
     const d = this.dims();
     this.game = new Phaser.Game({
-      type: Phaser.AUTO, parent: "game-wrap", width: d.w, height: d.h, pixelArt: true, roundPixels: true,
+      type: Phaser.AUTO, parent: "game-wrap", width: d.w, height: d.h, pixelArt: true, roundPixels: true, powerPreference: "high-performance",
       backgroundColor: "#0d0b11", scale: { mode: Phaser.Scale.NONE, zoom: d.z },
       input: { keyboard: false }, audio: { noAudio: true }, banner: false,
       scene: [MuseumScene],
@@ -756,8 +798,13 @@ const Game = {
     s.locked = true; s.dir = "up"; c.stopFollow(); c.pan(p.x, p.y, d, "Sine.easeInOut"); c.zoomTo(7, d, "Cubic.easeIn");
     s.time.delayedCall(d, done);
   },
-  sleep() { this.game.loop.sleep(); },
-  wake() { this.game.loop.wake(); },
+  sleep() { if (this.game) this.game.loop.sleep(); },
+  wake() { if (this.game) this.game.loop.wake(); },
+  // Vue floue (réveil) : par le shader si possible, sinon en CSS
+  blur(k) {
+    const fx = this.scene && this.scene.fx;
+    if (fx) fx.blur = k; else document.getElementById("game-wrap").style.filter = k > 0 ? `blur(${(k * 6).toFixed(1)}px)` : "";
+  },
   wakeAt(p) {
     this.game.loop.wake();
     const s = this.scene, c = s.cameras.main;

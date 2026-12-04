@@ -38,6 +38,7 @@ const Ending = {
     document.body.classList.add("in-ending");
     const el = document.getElementById("ending");
     el.classList.toggle("clear", !bgOpaque); el.classList.add("open");
+    if (bgOpaque) Game.sleep();     // le musée est caché derrière : inutile de le dessiner pendant la fin
     document.getElementById("end-btns").innerHTML = ""; document.getElementById("end-text").innerHTML = "";
     this.resize(); this.t0 = performance.now(); this.last = this.t0;
     const id = ++this.loopId;
@@ -45,7 +46,7 @@ const Ending = {
   },
   loopId: 0,
   close() {
-    this.active = false; Music.stop();
+    this.active = false; Music.stop(); Game.wake();
     document.getElementById("ending").classList.remove("open", "clear");
     document.body.classList.remove("in-ending");
     document.getElementById("end-text").innerHTML = ""; document.getElementById("end-btns").innerHTML = "";
@@ -65,7 +66,9 @@ const Ending = {
 
   /* ---------- Fond animé ---------- */
   resize() {
-    const cv = document.getElementById("end-cv"), dpr = Math.min(2, window.devicePixelRatio || 1);
+    // Résolution plafonnée à environ 1920 x 1200 : sur un écran 4K, un canvas plein écran coûterait 4 fois plus cher, pour rien
+    const cv = document.getElementById("end-cv"), dpr = Math.max(0.5, Math.min(2, window.devicePixelRatio || 1, 1920 / innerWidth, 1200 / innerHeight));
+    this.mazeLayer = null;
     cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); this.dpr = dpr;
   },
   loop(now, id) {
@@ -105,29 +108,78 @@ const Ending = {
     }
     this.maze = { cell, cols, rows, right, down, order, opened: 0, t0: performance.now(), zoom: 0, start: [sr, sc], exit: far };
   },
-  drawMaze(g, Wd, H, t) {
-    const M = this.maze; if (!M) return;
-    const due = this.skipAll ? M.order.length : Math.min(M.order.length, Math.floor((performance.now() - M.t0) / 6000 * M.order.length));
-    while (M.opened < due) { const e = M.order[M.opened++]; (e.d === "r" ? M.right : M.down)[e.r][e.c] = false; }
-    const { cell, cols, rows } = M, ox = (Wd - cols * cell) / 2, oy = (H - rows * cell) / 2;
-    const cx = ox + (M.start[1] + 0.5) * cell, cy = oy + (M.start[0] + 0.5) * cell, z = 1 + M.zoom * M.zoom * 7;
-    g.save();
-    g.translate(Wd / 2, H / 2); g.scale(z, z); g.translate(-cx, -cy);
+  // Murs des cases [r0..r1] x [c0..c1] dans un seul chemin (un seul stroke : pas de double opacité aux jonctions)
+  mazePath(g, M, ox, oy, r0, r1, c0, c1) {
+    const { cell, cols, rows } = M, [er, ec] = M.exit, done = M.opened >= M.order.length;
     // La sortie : une ouverture dans le mur extérieur, du côté où se trouve la case la plus lointaine
-    const [er, ec] = M.exit, side = er === 0 ? "top" : ec === 0 ? "left" : er === rows - 1 ? "bottom" : "right";
-    const isExit = (r, c, s) => M.opened >= M.order.length && r === er && c === ec && s === side;
+    const side = er === 0 ? "top" : ec === 0 ? "left" : er === rows - 1 ? "bottom" : "right";
+    const isExit = (r, c, s) => done && r === er && c === ec && s === side;
     g.beginPath();
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    for (let r = Math.max(0, r0); r <= Math.min(rows - 1, r1); r++) for (let c = Math.max(0, c0); c <= Math.min(cols - 1, c1); c++) {
       const x = ox + c * cell, y = oy + r * cell;
       if (r === 0 && !isExit(r, c, "top")) { g.moveTo(x, y); g.lineTo(x + cell, y); }
       if (c === 0 && !isExit(r, c, "left")) { g.moveTo(x, y); g.lineTo(x, y + cell); }
       if (M.right[r][c] && !isExit(r, c, "right")) { g.moveTo(x + cell, y); g.lineTo(x + cell, y + cell); }
       if (M.down[r][c] && !isExit(r, c, "bottom")) { g.moveTo(x, y + cell); g.lineTo(x + cell, y + cell); }
     }
-    const flick = 0.75 + 0.25 * Math.sin(t * 9) * Math.sin(t * 3.7);
+  },
+  mazeStroke(g, w) {
     g.lineCap = "square";
-    g.strokeStyle = `rgba(192,132,252,${(0.16 * flick).toFixed(3)})`; g.lineWidth = 7 * this.dpr / z; g.stroke();
-    g.strokeStyle = `rgba(165,243,252,${(0.6 * flick).toFixed(3)})`; g.lineWidth = 2 * this.dpr / z; g.stroke();
+    g.strokeStyle = "rgba(192,132,252,.16)"; g.lineWidth = 7 * w; g.stroke();
+    g.strokeStyle = "rgba(165,243,252,.6)"; g.lineWidth = 2 * w; g.stroke();
+  },
+  // Quand un mur tombe, on ne redessine dans le calque que le petit rectangle qui l'entoure (avec ses voisins)
+  mazePatch(x0, y0, x1, y1, r, c) {
+    const L = this.mazeLayer, M = this.maze; if (!L || L.maze !== M) return;
+    const g = L.g, m = Math.ceil(3.5 * this.dpr) + 2;
+    const rx = Math.floor(Math.min(x0, x1) - m), ry = Math.floor(Math.min(y0, y1) - m);
+    const rw = Math.ceil(Math.max(x0, x1) + m) - rx, rh = Math.ceil(Math.max(y0, y1) + m) - ry;
+    g.save(); g.beginPath(); g.rect(rx, ry, rw, rh); g.clip(); g.clearRect(rx, ry, rw, rh);
+    this.mazePath(g, M, L.ox, L.oy, r - 1, r + 2, c - 1, c + 2); this.mazeStroke(g, this.dpr);
+    g.restore();
+  },
+  // Fait tomber les murs jusqu'au n-ième (le parcours en profondeur les a rangés dans l'ordre où il les a creusés)
+  openMaze(n) {
+    const M = this.maze, L = this.mazeLayer; if (!M || M.opened >= n) return;
+    const cell = M.cell, ox = L ? L.ox : 0, oy = L ? L.oy : 0;
+    while (M.opened < n) {
+      const e = M.order[M.opened++];
+      (e.d === "r" ? M.right : M.down)[e.r][e.c] = false;
+      if (e.d === "r") { const x = ox + (e.c + 1) * cell, y = oy + e.r * cell; this.mazePatch(x, y, x, y + cell, e.r, e.c); }
+      else { const x = ox + e.c * cell, y = oy + (e.r + 1) * cell; this.mazePatch(x, y, x + cell, y, e.r, e.c); }
+    }
+    if (M.opened >= M.order.length) {
+      // Le labyrinthe est complet : la sortie s'ouvre dans le mur extérieur
+      const [er, ec] = M.exit, x = ox + ec * cell, y = oy + er * cell;
+      if (er === 0) this.mazePatch(x, y, x + cell, y, er, ec);
+      else if (ec === 0) this.mazePatch(x, y, x, y + cell, er, ec);
+      else if (er === M.rows - 1) this.mazePatch(x, y + cell, x + cell, y + cell, er, ec);
+      else this.mazePatch(x + cell, y, x + cell, y + cell, er, ec);
+    }
+  },
+  drawMaze(g, Wd, H, t) {
+    const M = this.maze; if (!M) return;
+    const { cell, cols, rows } = M, ox = (Wd - cols * cell) / 2, oy = (H - rows * cell) / 2;
+    const cx = ox + (M.start[1] + 0.5) * cell, cy = oy + (M.start[0] + 0.5) * cell, z = 1 + M.zoom * M.zoom * 7;
+    const flick = 0.75 + 0.25 * Math.sin(t * 9) * Math.sin(t * 3.7);
+    // Calque des murs : tracé en entier une seule fois, puis retouché mur par mur (au lieu de ~3 000 segments à chaque image)
+    let L = this.mazeLayer;
+    if (!L || L.maze !== M || L.cv.width !== Wd || L.cv.height !== H) {
+      const cv = L && L.cv.width === Wd && L.cv.height === H ? L.cv : document.createElement("canvas");
+      cv.width = Wd; cv.height = H;
+      L = this.mazeLayer = { cv, g: cv.getContext("2d"), maze: M, ox, oy };
+      this.mazePath(L.g, M, ox, oy, 0, rows - 1, 0, cols - 1); this.mazeStroke(L.g, this.dpr);
+    }
+    this.openMaze(this.skipAll ? M.order.length : Math.min(M.order.length, Math.floor((performance.now() - M.t0) / 6000 * M.order.length)));
+    g.save();
+    g.translate(Wd / 2, H / 2); g.scale(z, z); g.translate(-cx, -cy);
+    if (z < 1.25) { g.globalAlpha = flick; g.drawImage(L.cv, 0, 0); g.globalAlpha = 1; }
+    else {
+      // Plongée : traits vectoriels pour qu'ils restent fins, mais seulement les cases visibles à l'écran
+      const hw = Wd / 2 / z, hh = H / 2 / z;
+      this.mazePath(g, M, ox, oy, Math.floor((cy - hh - oy) / cell) - 1, Math.floor((cy + hh - oy) / cell) + 1, Math.floor((cx - hw - ox) / cell) - 1, Math.floor((cx + hw - ox) / cell) + 1);
+      g.globalAlpha = flick; this.mazeStroke(g, this.dpr / z); g.globalAlpha = 1;
+    }
     // Vous, au centre ; la sortie, quelque part au bord
     const pulse = 0.6 + 0.4 * Math.sin(t * 4);
     g.fillStyle = `rgba(250,204,21,${pulse.toFixed(3)})`; g.beginPath(); g.arc(cx, cy, cell * 0.18, 0, 6.283); g.fill();
@@ -143,12 +195,14 @@ const Ending = {
   stars: null,
   drawStars(g, Wd, H, t) {
     if (!this.stars) this.stars = Array.from({ length: 260 }, () => [Math.random(), Math.random(), Math.random() * 1.6 + 0.3, Math.random() * 6.28]);
+    // Une seule couleur par image, l'éclat de chaque étoile passe par globalAlpha (bien moins cher qu'une couleur texte par étoile)
     const gold = this.gal ? this.gal.gold : 0;
+    g.fillStyle = gold > 0 ? `rgb(255,${Math.round(240 - 30 * gold)},${Math.round(220 - 120 * gold)})` : "rgb(220,235,255)";
     for (const [x, y, r, ph] of this.stars) {
-      const a = 0.35 + 0.45 * Math.sin(t * 1.3 + ph) ** 2;
-      g.fillStyle = gold > 0 ? `rgba(255,${Math.round(240 - 30 * gold)},${Math.round(220 - 120 * gold)},${a})` : `rgba(220,235,255,${a})`;
+      g.globalAlpha = 0.35 + 0.45 * Math.sin(t * 1.3 + ph) ** 2;
       g.fillRect(((x + t * 0.004) % 1) * Wd, y * H, r * this.dpr, r * this.dpr);
     }
+    g.globalAlpha = 1;
   },
   drawDust(g, Wd, H, t) {
     if (!this.dust) this.dust = Array.from({ length: 220 }, () => [Math.random(), Math.random(), 0.2 + Math.random() * 0.8, Math.random() * 6.28]);
@@ -171,6 +225,7 @@ const Ending = {
     const G_ = this.gal; if (!G_) return;
     G_.rot += dt * 0.03;
     const cx = Wd / 2, cy = H / 2, R = Math.min(Wd, H) * 0.44, s = this.dpr * Math.min(1.25, Math.max(0.7, Math.min(Wd, H) / this.dpr / 760));
+    let fontSet = false;
     for (const it of G_.items) {
       const y = Number(it.p.year), past = y <= 2026;
       const show = past ? (y <= G_.year ? 1 : 0) : G_.future;
@@ -185,7 +240,8 @@ const Ending = {
         g.globalAlpha = it.pop * k; g.strokeStyle = G_.gold ? "#ffd27a" : past ? "#c8962e" : "#67e8f9"; g.lineWidth = 1.5 * this.dpr; g.strokeRect(x - w / 2, yy - h / 2, w, h);
       } else {
         g.setLineDash([4 * this.dpr, 3 * this.dpr]); g.strokeStyle = "rgba(103,232,249,.8)"; g.lineWidth = 1.2 * this.dpr; g.strokeRect(x - w / 2, yy - h / 2, w, h); g.setLineDash([]);
-        g.fillStyle = "rgba(165,243,252,.7)"; g.font = `${12 * s}px VT323, monospace`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(it.p.year, x, yy);
+        if (!fontSet) { fontSet = true; g.font = `${12 * s}px VT323, monospace`; g.textAlign = "center"; g.textBaseline = "middle"; }
+        g.fillStyle = "rgba(165,243,252,.7)"; g.fillText(it.p.year, x, yy);
       }
     }
     g.globalAlpha = 1;
@@ -313,7 +369,8 @@ const Ending = {
   },
   // On plonge dans le labyrinthe, puis on part vers le jeu du labyrinthe
   async toMaze() {
-    if (this.maze) { this.skipAll = false; this.maze.opened = this.maze.order.length; Sound.whoosh(); await this.tween(this.maze, "zoom", 1, REDUCED ? 300 : 1800); }
+    // On termine le creusement (les murs restants tombent) avant de plonger
+    if (this.maze) { this.skipAll = false; this.openMaze(this.maze.order.length); Sound.whoosh(); await this.tween(this.maze, "zoom", 1, REDUCED ? 300 : 1800); }
     Music.stop(0.6);
     this.redirectToNextGame();
   },

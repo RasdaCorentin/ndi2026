@@ -13,13 +13,15 @@ function toast(msg, ms = 3400, cls = "") {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), ms);
   $("live").textContent = msg;
 }
+// On n'écrit dans la page que si la valeur change (chaque écriture force le navigateur à recalculer la mise en page)
+const setText = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 function updateHud() {
   const s = stats();
-  $("count").textContent = `${s.saved} / ${TOTAL}`;
-  $("barfill").style.width = (s.saved / TOTAL * 100) + "%";
-  $("lost").textContent = G.mode === "calme" ? "Visite tranquille" : `${s.lost} perdu${s.lost > 1 ? "s" : ""} · ${s.danger} en danger`;
+  setText($("count"), `${s.saved} / ${TOTAL}`);
+  const w = (s.saved / TOTAL * 100) + "%"; if ($("barfill").style.width !== w) $("barfill").style.width = w;
+  setText($("lost"), G.mode === "calme" ? "Visite tranquille" : `${s.lost} perdu${s.lost > 1 ? "s" : ""} · ${s.danger} en danger`);
   $("lost").classList.toggle("warn", G.mode !== "calme" && s.danger > 0);
-  $("btn-ach").textContent = `🏆 ${Ach.count()}`;
+  setText($("btn-ach"), `🏆 ${Ach.count()}`);
   updateQuests();
 }
 function updateQuests() {
@@ -46,7 +48,7 @@ function updatePlace(pos) {
   $("roomname").style.borderColor = r ? r.color : SPACE_TINT[s.id] || "";
   Ach.check();
 }
-let labelKey = "", promptKey = "";
+let labelKey = "", promptKey = "", labelTr = "";
 function updateLabelAndPrompt() {
   const s = Game.scene, show = G.state === "explore" && s && Game.ready && s.lying <= 0;
   const t = show ? s.target : null, p = t && t.kind === "painting" ? t.p : null;
@@ -58,8 +60,8 @@ function updateLabelAndPrompt() {
   if (txt !== labelKey) { labelKey = txt; lab.style.display = txt ? "block" : "none"; lab.textContent = txt; lab.classList.toggle("ghost", !!(t && t.kind === "ghost")); }
   if (txt) {
     const at = p ? { x: p.x, y: p.y - 15 } : val(t.at) || { x: s.pos.x, y: s.pos.y - 34 };
-    const sp = Game.screenPos(at.x, at.y);
-    lab.style.transform = `translate(${Math.round(sp.x)}px, ${Math.round(sp.y)}px) translate(-50%, -100%)`;
+    const sp = Game.screenPos(at.x, at.y), tr = `translate(${Math.round(sp.x)}px, ${Math.round(sp.y)}px) translate(-50%, -100%)`;
+    if (tr !== labelTr) { labelTr = tr; lab.style.transform = tr; }
   }
   // Bouton d'action
   let key = "";
@@ -398,19 +400,19 @@ function afterCinema(p) {
 // Réveil : paupières qui clignent, vue floue, puis on se relève
 const EYES = [[0, 0], [0.5, 0.35], [0.75, 0.05], [1.3, 0.7], [1.5, 0.15], [2.2, 1]];
 function wakeUp(p, first) {
-  const t0 = performance.now(), cvs = $("game-wrap"), told = { v: false };
+  const t0 = performance.now(), told = { v: false };
   const tick = now => {
     const t = (now - t0) / 1000 * (REDUCED ? 3 : 1);
     let o = 1;
     for (let i = 1; i < EYES.length; i++) if (t < EYES[i][0]) { const [a0, a] = EYES[i - 1], [a1, b] = EYES[i]; o = a + (b - a) * (t - a0) / (a1 - a0); break; }
     UI.setLids(1 - o);
-    cvs.style.filter = o < 1 ? `blur(${((1 - o) * 6).toFixed(1)}px)` : "";
+    Game.blur(o < 1 ? 1 - o : 0);
     if (t > 1 && !told.v) {
       told.v = true; Sound.beep([523, 659, 784, 1047], 0.12, "triangle", 0.05);
       toast(first ? `…Vous vous réveillez par terre. « ${p.title} » est restauré ! Cliquez dessus pour lire sa fiche.` : `…Le souvenir « ${p.title} » vous revient.`, 5200);
     }
     if (t < 2.3) requestAnimationFrame(tick);
-    else { cvs.style.filter = ""; UI.setLids(0); Game.standUp(); G.state = "explore"; Ach.check(); checkEnd(); }
+    else { Game.blur(0); UI.setLids(0); Game.standUp(); G.state = "explore"; Ach.check(); checkEnd(); }
   };
   requestAnimationFrame(tick);
 }
@@ -586,6 +588,7 @@ function begin(mode, fresh) {
   $("intro").classList.remove("open");
   document.activeElement && document.activeElement.blur();
   lastPlace = ""; updateHud(); UI.updateHints(); buildTextMode(); G.state = "explore"; saveGame();
+  Cinema.prewarm();   // si l'accueil n'a pas suffi : la petite pause passe inaperçue dans le passage en plein écran
   if (Game.scene) Game.scene.syncWorld(true);
   Sound.beep([392, 523], 0.12, "triangle");
   toast(fresh ? "Les tableaux s'effacent : placez-vous devant l'un d'eux et appuyez sur E pour revivre le souvenir." : "Vous reprenez votre visite.", 5500);
@@ -616,6 +619,8 @@ function uiLoop(now) {
     }
     if ((fitT += dt) > 0.5) { fitT = 0; Game.fit(); }
     Ambience.update(dt);
+    // Pendant l'accueil, on prépare la salle de cinéma (shaders, textures) : le premier film ne saccade plus
+    if (G.state === "intro" && !Cinema.warm && now > 2500) Cinema.prewarm();
   }
   requestAnimationFrame(uiLoop);
 }

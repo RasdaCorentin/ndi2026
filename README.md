@@ -14,9 +14,16 @@ charger Phaser, Three.js et la police.
 - `Z` `Q` `S` `D` ou les flèches : marcher ; `Maj` : courir.
 - `E` devant un tableau : entrer dedans et revoir le souvenir.
 - Clic sur un tableau déjà restauré : sa fiche (photo nette, histoire, crédits, bouton pour revoir le film).
-- `Espace` : accélérer ou passer le film ; `M` : couper le son et la voix off.
+- `Espace` : accélérer ou passer le film ; `M` : couper tous les sons ; `V` : couper seulement la voix du narrateur.
 - Bouton « Version texte » : tout le contenu du musée, sans jeu.
-- Après la cinématique du portail, le jeu redirige vers l'adresse configurée par `PORTAL_REDIRECT_URL` dans `endings.js`.
+- Le portail de la rotonde reste instable tant que les 99 souvenirs ne sont pas restaurés. Le prendre quand même
+  mène au labyrinthe : le jeu redirige vers l'adresse `PORTAL_REDIRECT_URL` de `endings.js`. Une fois stabilisé,
+  il donne la vraie fin, sans redirection.
+
+## Documentation
+
+- [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) : le projet, l'histoire, l'architecture, les systèmes, les performances.
+- [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) : la solution à 100 % (secrets, quêtes, six fins, 69 succès). Attention, spoilers.
 
 ## Le musée
 
@@ -34,7 +41,11 @@ consacrée à la Nuit de l'Info, avec le portail du retour en 2026.
 | `common.js` | État du jeu, usure des tableaux, sauvegarde, son |
 | `map.js` | Plan du musée, rendu du décor, tableaux en pixels |
 | `game.js` | Moteur Phaser : déplacements, collisions, lumières |
-| `cinema3d.js` | Salle de cinéma 3D (Three.js) et film documentaire du souvenir |
+| `sprites.js` | Personnages et objets dessinés pixel par pixel |
+| `lore.js` | Visiteurs, quêtes secondaires, Oubliés, réserves, inscriptions |
+| `achievements.js` | Les 69 succès, les fins découvertes, le profil du joueur |
+| `cinema3d.js` | Salle de cinéma 3D (Three.js), film documentaire du souvenir, narrateur |
+| `endings.js` | Les six fins et leurs cinématiques |
 | `ui.js` | Interface, fiches, séquence du souvenir, accueil |
 
 ## Crédits

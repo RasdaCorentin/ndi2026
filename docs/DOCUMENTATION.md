@@ -311,6 +311,42 @@ Si le joueur revient du labyrinthe avec le bouton *Précédent*, le navigateur p
 
 Chaque succès est un objet `{ id, i (icône), n (nom), d (description), s (secret), t (test) }`. Ceux qui ont un test `t` sont vérifiés régulièrement (`Ach.check()`), les autres sont débloqués par le code au bon moment (`Ach.unlock(id)`). Les notifications passent dans une file, une à la fois.
 
+### Performances
+
+Objectif : 60 images par seconde partout, y compris sur un GPU intégré de portable, sans saccade aux transitions. Mesures faites dans Chrome sur un Intel UHD (1600 × 900) :
+
+| Moment | Coût mesuré |
+|---|---|
+| Musée, en marchant | 60 i/s, environ 3 ms de calcul par image |
+| Film du souvenir | 60 i/s, environ 3 ms de calcul par image ; plus de gel de 0,5 s au premier film |
+| Fin « labyrinthe » | 60 i/s ; le dessin du labyrinthe passe d'un tracé complet à 0,6 ms par image |
+| Fin « galaxie » | 60 i/s |
+
+**Dans le musée (`game.js`)**
+
+- **Décor précalculé** : sols et murs ne forment qu'une seule image (voir plus haut).
+- **Culling** : Phaser dessine tous les objets, même hors de l'écran. `cull()` écarte ceux qui sont loin de la caméra (environ 100 objets dessinés sur 470), et ne refait le calcul que si la caméra a bougé de plus de 12 px.
+- **Rien n'est créé à chaque image** dans le test de collision, appelé plusieurs fois par image.
+- La **poussière décorative** n'est émise que sur la zone visible.
+- Le **flou du réveil** passe par le shader. Un flou CSS sur tout le canvas coûtait 40 à 100 ms par image.
+- **Qualité automatique** (`watchFps()`) : si le jeu tombe sous 45 i/s pendant 3 s, il retire le shader d'ambiance, puis la poussière si cela ne suffit pas. Un message `Qualité auto` le signale dans la console.
+- Pendant un film ou une fin sur fond opaque, le musée est caché : **Phaser est mis en pause** (`Game.sleep()`) et repart à la fermeture.
+
+**Dans le film (`cinema3d.js`)**
+
+- **Préparation pendant l'accueil** (`Cinema.prewarm()`) : construction de la salle, compilation des shaders et premier envoi de texture. Sans elle, le premier film gelait l'écran environ 500 ms.
+- Le film est redessiné **une image sur deux** (30 i/s, comme une pellicule). Les dégradés sont créés une seule fois, et un calque invisible (sépia une fois la couleur revenue) n'est pas dessiné.
+- **Rendu 3D plafonné à 720p**, agrandi par le navigateur. Si le GPU ne suit pas (moins de 48 i/s pendant 1,5 s), la résolution baisse par paliers, jusqu'à 55 %.
+- Le canvas du film reste **accéléré** : la variante « logicielle » (`willReadFrequently`) a été mesurée nettement plus lente (environ 15 ms par envoi de texture au lieu de 2 ms).
+
+**Dans les fins (`endings.js`)**
+
+- Le canvas du fond animé est **plafonné à environ 1920 × 1200** : sur un écran 4K, il coûterait quatre fois plus sans gain visible.
+- **Étoiles** : une seule couleur par image, l'éclat de chaque étoile passe par `globalAlpha`.
+- **Labyrinthe** : les murs sont tracés une seule fois dans un calque. Quand un mur tombe, seul le petit rectangle autour de lui est effacé puis redessiné. Pendant la plongée finale, les murs repassent en traits vectoriels (pour rester fins), mais seules les cases visibles sont tracées.
+
+**Pour mesurer** : `Game.game.loop.actualFps` dans la console donne les images par seconde du musée.
+
 ---
 
 ## 8. Modifier ou enrichir le musée
@@ -373,4 +409,4 @@ Après avoir modifié une image dans `assets/` : `node tools/build-assets.mjs`.
 - **Bibliothèques** : [Phaser](https://phaser.io) 3.80.1 (MIT), [Three.js](https://threejs.org) 0.170.0 (MIT), police [VT323](https://fonts.google.com/specimen/VT323) (SIL Open Font License).
 - **Jeu du labyrinthe** : un projet séparé, ouvert depuis le portail (`PORTAL_REDIRECT_URL`).
 
-*Sur une idée tapée un jeudi, à 16 h 38, dans une IA obscure. Construit en une nuit par une équipe de Nuitudiants.*
+*Sur une idée tapée un jeudi, à 16 h 38, dans une IA obscure. Construit en une nuit par une équipe d'étudiants.*

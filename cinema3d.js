@@ -5,6 +5,8 @@
 const MEM_W = 1024, MEM_H = 576;
 const memCanvas = document.createElement("canvas");
 memCanvas.width = MEM_W; memCanvas.height = MEM_H;
+// Canvas accéléré (par défaut) : mesuré, c'est nettement le plus rapide pour l'envoyer ensuite vers la texture 3D
+// (un canvas « logiciel » willReadFrequently coûte ~15 ms par envoi au lieu de ~2 ms)
 const mg = memCanvas.getContext("2d");
 
 const CURT = REDUCED ? 0.3 : 1.8;   // ouverture des rideaux
@@ -69,11 +71,12 @@ function drawMemory(g, p, mt, full) {
     const z = REDUCED ? 1.04 : 1.02 + Math.min(mt, 18) * 0.009, dir = p.id % 2 ? 1 : -1;
     const w = DOC.col.width * z, h = DOC.col.height * z;
     const x = (MEM_W - w) / 2 + (REDUCED ? 0 : dir * (Math.min(mt, 18) * 3 - 27)), y = (MEM_H - h) / 2 + (DOC.cover ? 0 : 8);
-    g.globalAlpha = Math.min(1, mt / 1.2);
+    const a0 = Math.min(1, mt / 1.2), ac = a0 * Math.max(0, Math.min(1, (mt - 1) / 2.6));   // la couleur revient
+    g.globalAlpha = a0;
     if (!DOC.cover) { g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(x + 8, y + 10, w, h); }
-    g.drawImage(DOC.sep, x, y, w, h);
-    g.globalAlpha = Math.min(1, mt / 1.2) * Math.max(0, Math.min(1, (mt - 1) / 2.6));   // la couleur revient
-    g.drawImage(DOC.col, x, y, w, h);
+    if (ac < 1) g.drawImage(DOC.sep, x, y, w, h);        // inutile une fois la couleur revenue : la photo couleur le recouvre
+    g.globalAlpha = ac;
+    if (ac > 0) g.drawImage(DOC.col, x, y, w, h);
     g.globalAlpha = 1;
   }
   // Bandes noires, carton de titre
@@ -84,14 +87,11 @@ function drawMemory(g, p, mt, full) {
   const a = Math.max(0, Math.min(1, (mt - 0.7) / 0.6)), sx = (1 - a) * -30;
   if (a > 0) {
     g.globalAlpha = a;
-    const tw = Math.min(560, Math.max(260, g.measureText(p.title).width + 60));
-    const grd = g.createLinearGradient(0, 0, 640, 0); grd.addColorStop(0, "rgba(0,0,0,.72)"); grd.addColorStop(1, "rgba(0,0,0,0)");
-    g.fillStyle = grd; g.fillRect(0, BAR + 18, 640, 104);
+    g.fillStyle = TITLE_GRD; g.fillRect(0, BAR + 18, 640, 104);
     g.fillStyle = "#facc15"; g.fillRect(28 + sx, BAR + 30, 4, 80);
     g.font = "800 50px system-ui"; g.fillText(p.year, 44 + sx, BAR + 72);
     g.fillStyle = "#fff"; g.font = "700 26px system-ui"; wrapText(g, p.title, 44 + sx, BAR + 104, 560, 30);
     g.globalAlpha = 1;
-    void tw;
   }
   // Sous-titres (texte du tableau, tapé pendant que le narrateur le lit)
   const n = Math.max(0, Math.min(p.text.length, Math.floor((mt - 0.8) * CPS)));
@@ -152,10 +152,13 @@ const Voice = {
   },
   stop() { this.gen++; this.speaking = false; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* rien */ } },
 };
+// Dégradés du film, créés une seule fois (et non à chaque image)
+const TITLE_GRD = mg.createLinearGradient(0, 0, 640, 0);
+TITLE_GRD.addColorStop(0, "rgba(0,0,0,.72)"); TITLE_GRD.addColorStop(1, "rgba(0,0,0,0)");
+const VIGNETTE = mg.createRadialGradient(512, 288, 200, 512, 288, 640);
+VIGNETTE.addColorStop(0, "rgba(0,0,0,0)"); VIGNETTE.addColorStop(1, "rgba(0,0,0,.65)");
 function filmFx(g) {
-  const vg = g.createRadialGradient(512, 288, 200, 512, 288, 640);
-  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.65)");
-  g.fillStyle = vg; g.fillRect(0, 0, MEM_W, MEM_H);
+  g.fillStyle = VIGNETTE; g.fillRect(0, 0, MEM_W, MEM_H);
   if (REDUCED) return;
   for (let i = 0; i < 220; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(0,0,0,.18)" : "rgba(255,255,255,.12)"; g.fillRect(Math.random() * MEM_W, Math.random() * MEM_H, 2, 2); }
   if (Math.random() < 0.35) { g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(Math.random() * MEM_W, 0, 1.5, MEM_H); }
@@ -170,6 +173,7 @@ const Cinema = {
   holdEnd() { return Math.max(this.textEnd() + HOLD, CURT + LEAD + 0.8 + this.p.text.length / 16 + 1.5); },
   start(p, done) {
     this.p = p; this.done = done; this.t = 0; this.outroAt = 0; this.active = true; this.spoke = false; this.skipped = false; Voice.stop();
+    this.ema = 0; this.slowT = 0;
     this.use3D = !!window.THREE && this.build();
     document.getElementById("live").textContent = `Souvenir : ${p.year}, ${p.title}. ${p.text}`;
     if (this.use3D) {
@@ -199,9 +203,32 @@ const Cinema = {
     document.getElementById("flash").style.opacity = 0;
     const cb = this.done; this.done = null; cb && cb();
   },
+  // Préparation pendant l'accueil : construction de la salle, compilation des shaders, premier envoi de texture.
+  // Sans elle, le tout premier film saccade (≈ 400 ms bloquées sur un GPU intégré).
+  warm: false, q: 1,
+  prewarm() {
+    if (this.warm || this.active || !window.THREE) return;
+    this.warm = true;
+    if (!this.build()) return;
+    try {
+      const p = paintings.find(x => PhotoImg[x.id]) || paintings[0];
+      this.p = p; this.resize();
+      drawLeader(mg, 0.4); prepareDoc(p); drawMemory(mg, p, 3, false); filmFx(mg);
+      this.tex.needsUpdate = true;
+      this.renderer.compile(this.scene, this.camera);
+      this.render3D(0, 0);
+    } catch (e) { console.warn("Préparation du cinéma impossible", e); }
+    this.p = null;
+  },
   tick(now) {
     if (!this.active) return;
-    const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.t += dt;
+    const real = now - this.last, dt = Math.min(0.05, real / 1000); this.last = now; this.t += dt;
+    // Résolution adaptative : si le GPU ne suit pas (moins de 48 images/s pendant 1,5 s), on baisse la résolution du rendu 3D
+    if (this.use3D && real < 250) {
+      this.ema = this.ema ? this.ema * 0.93 + real * 0.07 : real;
+      this.slowT = this.ema > 21 ? (this.slowT || 0) + real : 0;
+      if (this.slowT > 1500 && this.q > 0.55) { this.q = Math.max(0.55, this.q * 0.8); this.slowT = 0; this.ema = 0; this.resize(); }
+    }
     const p = this.p, t = this.t, endText = this.textEnd();
     if (!this.outroAt && t > this.holdEnd() && (!Voice.speaking || t > Voice.until)) this.outroAt = t;
     if (!this.spoke && t - CURT >= LEAD) { this.spoke = true; Voice.say(`${p.year}. ${p.title}. ${p.text}`, t); }
@@ -326,7 +353,7 @@ const Cinema = {
     }
   },
   resize() {
-    const k = Math.min(1, 720 / innerHeight);              // rendu plafonné à 720p, agrandi par le navigateur
+    const k = Math.min(1, 720 / innerHeight) * this.q;     // rendu plafonné à 720p (moins si le GPU peine), agrandi par le navigateur
     this.renderer.setSize(Math.round(innerWidth * k), Math.round(innerHeight * k), false);
     this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
   },
