@@ -15,6 +15,9 @@ const HOLD = 3.2;                    // pause une fois le texte affiché
 const OUTRO = 1.3;                   // plongée dans l'écran
 const CPS = 40;                      // caractères tapés par seconde
 
+// Police emoji partagée (fallback quand la photo manque)
+const EMOJI_FONT = "\"Segoe UI Emoji\",\"Apple Color Emoji\",\"Noto Color Emoji\",sans-serif";
+
 function wrapText(g, text, x, y, maxW, lh) {
   const words = text.split(" "); let line = "";
   for (const w of words) {
@@ -64,9 +67,21 @@ function prepareDoc(p) {
   const sg = DOC.sep.getContext("2d"); sg.filter = "grayscale(1) sepia(.75) contrast(1.1) brightness(.92)"; sg.drawImage(im, 0, 0, fw, fh); sg.filter = "none";
 }
 const BAR = 46;   // bandes noires « cinémascope »
+function emojiCard(g, p) {
+  g.fillStyle = "#0e0c14"; g.fillRect(0, 0, MEM_W, MEM_H);
+  const grd = g.createRadialGradient(MEM_W/2, MEM_H/2, 80, MEM_W/2, MEM_H/2, 420);
+  grd.addColorStop(0, "rgba(250,204,21,.12)"); grd.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = grd; g.fillRect(0, 0, MEM_W, MEM_H);
+  g.font = `220px ${EMOJI_FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(p.emoji || p.room?.emoji || "🖼️", MEM_W / 2, MEM_H / 2 - 20);
+  g.font = "700 28px system-ui"; g.fillStyle = "#fffbea";
+  g.fillText(p.title || "", MEM_W / 2, MEM_H / 2 + 160);
+}
+
 function drawMemory(g, p, mt, full) {
   prepareDoc(p);
   g.drawImage(DOC.bg, 0, 0);
+  if (!DOC.col) emojiCard(g, p);
   if (DOC.col) {
     const z = REDUCED ? 1.04 : 1.02 + Math.min(mt, 18) * 0.009, dir = p.id % 2 ? 1 : -1;
     const w = DOC.col.width * z, h = DOC.col.height * z;
