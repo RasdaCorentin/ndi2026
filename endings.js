@@ -1,7 +1,7 @@
 "use strict";
 // Les six fins du musée et leurs cinématiques (texte en surimpression, ciel d'étoiles, galaxie des souvenirs, labyrinthe).
 // Adresse du jeu du labyrinthe, où l'on se perd quand on prend le portail trop tôt
-const PORTAL_REDIRECT_URL = "http://julien.folio.re/nuit-info/";
+const PORTAL_REDIRECT_URL = "https://julien.folio.re/nuit-info/defi-lasergame/";
 //   retour     : le portail stabilisé (99 souvenirs restaurés) ramène vraiment en 2026
 //   labyrinthe : le portail instable (il manque des souvenirs) : on se perd en route → jeu du labyrinthe
 //   express    : prendre le portail moins d'une minute après être arrivé·e → jeu du labyrinthe
